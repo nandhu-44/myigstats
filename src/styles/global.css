@@ -155,7 +155,7 @@ details.qa p { margin: 8px 0 0 25px; color: var(--muted); max-width: 68ch; }
 .open { max-width: 860px; margin: 0 auto; padding: 60px 0 52px; text-align: center; } .open h1 { max-width: none; font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 12px; text-wrap: balance; }
 .open .lead { max-width: 56ch; margin: 0 auto 28px; font-size: 1.08rem; color: var(--muted); text-wrap: balance; }
 .open .safe { display: flex; justify-content: center; gap: 8px; max-width: 66ch; margin: 14px auto 0; font-size: .88rem; color: var(--muted); text-align: left; } .open .safe svg { flex: none; margin-top: 3px; }
-.open .sample { margin: 0; padding: 6px; font-size: .93rem; color: var(--muted); } .open .sample button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; } .open .sample a { color: inherit; white-space: nowrap; } .open .sample :is(a, button):hover { color: var(--fg); }
+.open .sample { margin: 0; padding: 6px; font-size: .93rem; color: var(--muted); } .as-link, .open .sample button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; } .open .sample :is(a, button):hover { color: var(--fg); }
 .steps li::marker { font-variant-numeric: normal; } .steps h3 { margin: 18px 0 6px; font-size: 1rem; } .steps ul { margin: 0 0 14px; padding-left: 22px; max-width: 72ch; }
 .drop { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 270px; text-align: center; padding: 28px 20px; border: 2px dashed color-mix(in srgb, var(--muted) 45%, var(--line)); border-radius: var(--r-lg); background: var(--raised); }
 .drop.over { border-color: var(--accent); background: var(--surface); }
@@ -377,6 +377,7 @@ mark { background: #ffe08a; color: #171717; border-radius: 2px; }
   .cols.three { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
+  .drop .actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 340px; } .drop .actions .rt-Button { padding-inline: 6px; gap: 7px; font-size: .95rem; white-space: nowrap; }
   .open { padding: 26px 0 36px; } .open h1 { font-size: 2rem; } .open .lead { font-size: 1rem; margin-bottom: 18px; } .drop { min-height: 0; padding: 18px 14px; } .drop-icon { width: 44px; height: 44px; margin-bottom: 2px; }
   .facts.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pv .seg-wrap, .pv .rt-SegmentedControlRoot { width: 100%; min-width: 0; } .pv .rt-SegmentedControlItemLabel { padding-inline: 4px; font-size: .84rem; }
@@ -531,3 +532,4 @@ mark { background: #ffe08a; color: #171717; border-radius: 2px; }
 .guide .lead { font-size: 1.12rem; color: var(--muted); } .guide h1 { text-wrap: balance; } .guide > p:first-child { margin: 0 0 10px; } .guide img { display: block; width: 100%; height: auto; margin: 24px 0; } .guide h3 { margin: 1.4em 0 .3em; font-size: 1.05rem; } .guide code { font-size: .9em; padding: 2px 5px; border-radius: 5px; background: var(--surface); } .guide li::marker { font-variant-numeric: normal; }
 .guide-list { list-style: none; padding: 0; } .guide-list li { padding: 16px 0; border-top: 1px solid var(--line); } .guide-list a { font-size: 1.1rem; font-weight: 650; } .guide-list span { display: block; margin-top: 3px; color: var(--muted); }
 .guide table { width: 100%; } .guide :is(th, td), .guide :is(th, td):not(:first-child) { text-align: left; white-space: normal; vertical-align: top; padding-right: 12px; }
+@media (max-width: 350px) { .drop .actions svg { display: none; } }

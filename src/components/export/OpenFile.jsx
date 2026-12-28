@@ -1,6 +1,6 @@
 // Choosing an export: a ZIP (or several parts), JSON files, or an unzipped folder, by button or by dropping.
 import { Progress } from "@radix-ui/themes";
-import { ChevronRight, FileArchive, FolderOpen, Lock, Upload } from "lucide-react";
+import { ChevronRight, FileArchive, Lock, Play, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { Preview } from "./Preview.jsx";
 import { fmt } from "../../lib/format.js";
@@ -53,12 +53,12 @@ export function OpenFile({ saves, onOpen, progress, error, compact }) {
           ) : (
             <>
               <strong>Drop your export here</strong>
-              <span className="muted small">The ZIP from Instagram, any size. If it came in parts, add them together. An unzipped folder works too.</span>
+              <span className="muted small">The ZIP from Instagram, any size. If it came in parts, add them together. <button type="button" className="as-link" onClick={() => folder.current.click()}>An unzipped folder</button> works too.</span>
               <div className="actions">
-                <Btn kind="primary" onClick={() => zip.current.click()}><Upload size={16} aria-hidden="true" />Choose files</Btn>
-                <Btn onClick={() => folder.current.click()}><FolderOpen size={16} aria-hidden="true" />Choose a folder</Btn>
+                <Btn kind="primary" size="3" onClick={() => zip.current.click()}><Upload size={16} aria-hidden="true" />Choose files</Btn>
+                <Btn size="3" href="/demo"><Play size={16} aria-hidden="true" />Try the demo</Btn>
               </div>
-              <p className="sample">No export yet? <button type="button" onClick={showSteps}>See how to get one</button> or <a href="/demo">try with sample data</a></p>
+              <p className="sample">No export yet? <button type="button" onClick={showSteps}>See how to get one</button></p>
             </>
           )}
           <input ref={zip} type="file" accept=".zip,.json,application/zip,application/json" multiple hidden onChange={pick} data-testid="files" />
