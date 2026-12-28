@@ -17,7 +17,7 @@ const Txt = ({ children }) => String(children).split(new RegExp(`(${HIDDEN})`)).
 
 /** Counts the first number in a text up from zero, once. Screen readers and `still` slides get the final text. */
 function Count({ children, still }) {
-  const text = String(children), found = /\d[\d,]*/.exec(text), goal = found ? Number(found[0].replace(/,/g, "")) : 0;
+  const text = String(children), found = /\d[\d,]*/.exec(text), goal = found && !/^\d{4}$/.test(found[0]) ? Number(found[0].replace(/,/g, "")) : 0; // four digits without a comma are a year
   const [part, setPart] = useState(() => (still || goal < 20 || calm() ? 1 : 0));
   useEffect(() => {
     if (part === 1) return;
@@ -28,7 +28,7 @@ function Count({ children, still }) {
   }, []);
   if (part === 1 || !found) return <Txt>{text}</Txt>;
   const shown = Math.round(goal * (1 - (1 - part) ** 3)), number = found[0].includes(",") ? shown.toLocaleString("en-US") : String(shown);
-  return <><span className="sr">{text}</span><span aria-hidden="true">{text.slice(0, found.index)}{number}{text.slice(found.index + found[0].length)}</span></>;
+  return <><span className="sr">{text}</span><span aria-hidden="true">{text.slice(0, found.index)}<span className="ws-count"><span>{found[0]}</span><span>{number}</span></span>{text.slice(found.index + found[0].length)}</span></>;
 }
 
 const Badge = ({ pixels }) => <span className="ws-badge" aria-hidden="true">{pixels.map((v, i) => <i key={i} className={v ? `c${v}` : ""} style={{ animationDelay: `${(i % 8 + Math.floor(i / 8)) * 35}ms` }} />)}</span>;

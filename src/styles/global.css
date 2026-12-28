@@ -152,7 +152,7 @@ details.qa p { margin: 8px 0 0 25px; color: var(--muted); max-width: 68ch; }
 .profile .actions { display: flex; align-items: center; gap: 16px; }
 
 /* ------------------------------------------------------- export: open file */
-.open { max-width: 860px; margin: 0 auto; padding: 60px 0 52px; text-align: center; } .open h1 { max-width: none; margin-bottom: 12px; text-wrap: balance; }
+.open { max-width: 860px; margin: 0 auto; padding: 60px 0 52px; text-align: center; } .open h1 { max-width: none; font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 12px; text-wrap: balance; }
 .open .lead { max-width: 56ch; margin: 0 auto 28px; font-size: 1.08rem; color: var(--muted); text-wrap: balance; }
 .open .safe { display: flex; justify-content: center; gap: 8px; max-width: 66ch; margin: 14px auto 0; font-size: .88rem; color: var(--muted); text-align: left; } .open .safe svg { flex: none; margin-top: 3px; }
 .open .sample { margin: 0; padding: 6px; font-size: .93rem; color: var(--muted); } .open .sample button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; } .open .sample a { color: inherit; white-space: nowrap; } .open .sample :is(a, button):hover { color: var(--fg); }
@@ -466,7 +466,7 @@ mark { background: #ffe08a; color: #171717; border-radius: 2px; }
 .ws-list li.fact { grid-template-columns: auto minmax(0, 1fr); } .ws-list .fact > span { font-weight: 500; color: var(--w-soft); } .ws-list .fact b { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-list i { grid-column: 1 / -1; height: calc(var(--u) * 1.3); border-radius: 9px; background: var(--w-track); overflow: hidden; } .ws-list u { display: block; height: 100%; border-radius: 9px; background: var(--w-bar); transform-origin: left; animation: w-grow .7s cubic-bezier(.2, .8, .2, 1) backwards; }
 .ws-tags p { font-size: calc(var(--u) * 3.2); color: var(--w-soft); margin-top: calc(var(--u) * 4.5); } .ws .ws-tags ul { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1.3); margin-top: calc(var(--u) * 2); } .ws-tags li { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: calc(var(--u) * 1.3) calc(var(--u) * 2.3); border-radius: 99px; background: var(--w-tile); font-size: calc(var(--u) * 3.35); font-weight: 600; line-height: 1.3; animation: w-pop .35s ease-out backwards; }
-.wrap-in .ws-tags li { font-size: max(12px, calc(var(--u) * 3.35)); }
+.wrap-in .ws-tags li { font-size: max(13px, calc(var(--u) * 3.35)); }
 .ws .ws-bento { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1.8); margin-top: calc(var(--u) * 2.6); } .ws-bento > div { min-width: 0; padding: calc(var(--u) * 2.5); border-radius: calc(var(--u) * 2.6); background: var(--w-tile); } .ws-bento .full { grid-column: 1 / -1; }
 .ws-bento dt { font-size: calc(var(--u) * 2.9); color: var(--w-soft); line-height: 1.4; } .ws-bento dd { font-size: calc(var(--u) * min(5, 58 / var(--n, 1))); font-weight: 750; line-height: 1.25; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ws-bento .full dd { font-size: calc(var(--u) * min(5, 124 / var(--n, 1))); }
 .ws-bento .lead { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; column-gap: calc(var(--u) * 3.4); align-items: start; background: #d0163f; color: #fff; } .ws-bento .lead dt { color: #ffe1e6; font-weight: 600; } .ws-bento .lead dd { font-size: calc(var(--u) * 6.6); line-height: 1.06; font-weight: 800; white-space: normal; }
@@ -488,11 +488,15 @@ mark { background: #ffe08a; color: #171717; border-radius: 2px; }
 .wrap-ctl button { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; }
 .wrap-ctl .wide { width: auto; height: 34px; padding: 0 13px; border-radius: 99px; background: color-mix(in srgb, var(--w-fg) 13%, transparent); } .wrap-ctl .wide { display: inline-flex; align-items: center; gap: 6px; } .wrap-ctl .wide:first-child { margin-left: 6px; } .wrap-ctl svg { transition: transform .2s; } .wrap-ctl .turned { transform: rotate(180deg); }
 .wrap-top.over { z-index: 6; }
+/* The final number holds the space while a smaller one counts up in it, so nothing next to it moves. */
+.ws-count { display: inline-grid; } .ws-count > span { grid-area: 1 / 1; } .ws-count > span:first-child { visibility: hidden; } .ws-count > span:last-child { width: 0; white-space: nowrap; }
 /* Next to the card where there's room, else over its edges for people with a mouse. */
 .wrap-go { position: absolute; z-index: 3; top: 50%; display: grid; place-items: center; width: 40px; height: 56px; margin-top: -28px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--w-fg); cursor: pointer; opacity: 0; } .wrap-go.next { right: 0; } .wrap-go.prev { left: 0; } .wrap-go:disabled { visibility: hidden; } .wrap-go:focus-visible { opacity: 1; outline: 2px solid currentColor; }
 @media (hover: hover) { .wrap-box:hover .wrap-go { opacity: .55; } .wrap-box .wrap-go:hover { opacity: 1; } }
 @media (min-width: 760px) { .wrap-box .wrap-go { width: 52px; height: 52px; margin-top: -26px; border-radius: 50%; background: #1f1f1f; color: #fff; } .wrap-box:not(:empty) .wrap-go { opacity: 1; } .wrap-box .wrap-go:hover { background: #333; } .wrap-go.next { right: -72px; } .wrap-go.prev { left: -72px; } }
 @media (max-width: 759px) { .wrap-box:has(.wrap-share.full) .wrap-go { display: none; } }
+/* Touch screens tap and swipe instead. The arrows stay only for screen readers, which can't use the tap areas. */
+@media (hover: none) { .wrap-box:not(:empty) .wrap-go:not(:focus-visible) { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; } }
 /* Four equal columns, icon over label, so the row fits any width. */
 .wrap-foot { position: absolute; inset: auto 0 0; z-index: 3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 10px 14px; pointer-events: none; }
 .wrap-stage .wrap-foot button { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 8px 2px; border-radius: 12px; font-size: .78rem; line-height: 1.2; white-space: nowrap; } .wrap-foot svg { width: 21px; height: 21px; } .wrap-foot button:hover, .wrap-foot .on { background: color-mix(in srgb, var(--w-fg) 13%, transparent); }
