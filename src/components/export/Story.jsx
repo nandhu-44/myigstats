@@ -1,11 +1,12 @@
 // The Wrapped story: one slide, and the full-screen player around it. It works like an Instagram story: tap the sides to
 // move, hold to pause, swipe, or use the arrow keys.
 import { Dialog } from "@radix-ui/themes";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, Pause, Play, RotateCcw, Share2, Volume2, VolumeX, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Copy, Download, Eye, EyeOff, Pause, Play, RotateCcw, Share2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { save, saveZip, slug } from "../../lib/download.js";
 import { createMusic } from "../../lib/music.js";
 import { shades } from "../../lib/shades.js";
+import { COLS, GROW, ROWS, WIPE, wipeStart } from "../../lib/wipe.js";
 import { HIDDEN, pieces, trim } from "../../lib/wrapped.js";
 import { drawSlide, FORMATS, MARK } from "../../lib/wrapped-image.js";
 import { looseRaw } from "../../lib/zip.js";
@@ -18,21 +19,23 @@ const Txt = ({ children }) => String(children).split(new RegExp(`(${HIDDEN})`)).
 /** Counts the first number in a text up from zero, once. Screen readers and `still` slides get the final text. */
 function Count({ children, still }) {
   const text = String(children), found = /\d[\d,]*/.exec(text), goal = found && !/^\d{4}$/.test(found[0]) ? Number(found[0].replace(/,/g, "")) : 0; // four digits without a comma are a year
-  const [part, setPart] = useState(() => (still || goal < 20 || calm() ? 1 : 0));
+  const spot = useRef(null), [part, setPart] = useState(() => (still || goal < 20 || calm() ? 1 : 0));
   useEffect(() => {
     if (part === 1) return;
-    let frame, begun = null;
-    const step = (now) => { begun ??= now; const x = Math.min(1, (now - begun) / 1100); setPart(x); if (x < 1) frame = requestAnimationFrame(step); };
+    let frame, begun = null; const wait = 1000 * parseFloat(getComputedStyle(spot.current).getPropertyValue("--wait") || 0);
+    const step = (now) => { begun ??= now; const x = Math.min(1, Math.max(0, now - begun - wait) / 1100); /* the slide is still coming in */ setPart(x); if (x < 1) frame = requestAnimationFrame(step); };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
   }, []);
   if (part === 1 || !found) return <Txt>{text}</Txt>;
   const shown = Math.round(goal * (1 - (1 - part) ** 3)), number = found[0].includes(",") ? shown.toLocaleString("en-US") : String(shown);
-  return <><span className="sr">{text}</span><span aria-hidden="true">{text.slice(0, found.index)}<span className="ws-count"><span>{found[0]}</span><span>{number}</span></span>{text.slice(found.index + found[0].length)}</span></>;
+  return <><span className="sr" ref={spot}>{text}</span><span aria-hidden="true">{text.slice(0, found.index)}<span className="ws-count"><span>{found[0]}</span><span>{number}</span></span>{text.slice(found.index + found[0].length)}</span></>;
 }
 
-const Badge = ({ pixels }) => <span className="ws-badge" aria-hidden="true">{pixels.map((v, i) => <i key={i} className={v ? `c${v}` : ""} style={{ animationDelay: `${(i % 8 + Math.floor(i / 8)) * 35}ms` }} />)}</span>;
-const Cells = ({ counts, cols, className }) => { const level = shades(counts); return <div className={className} style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, "--cols": cols, "--rows": Math.ceil(counts.length / cols) }} aria-hidden="true">{counts.map((n, i) => <i key={i} className={`c${level(n)}`} style={{ animationDelay: `${Math.floor(i / cols) * 40}ms` }} />)}</div>; };
+// Wait for the squares to cover the old slide first (--wait, set by the player).
+const late = (ms) => `calc(var(--wait, 0s) + ${ms}ms)`;
+const Badge = ({ pixels }) => <span className="ws-badge" aria-hidden="true">{pixels.map((v, i) => <i key={i} className={v ? `c${v}` : ""} style={{ animationDelay: late((i % 8 + Math.floor(i / 8)) * 35) }} />)}</span>;
+const Cells = ({ counts, cols, className }) => { const level = shades(counts); return <div className={className} style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, "--cols": cols, "--rows": Math.ceil(counts.length / cols) }} aria-hidden="true">{counts.map((n, i) => <i key={i} className={`c${level(n)}`} style={{ animationDelay: late(Math.floor(i / cols) * 40) }} />)}</div>; };
 
 export function Slide({ slide: full, still }) {
   // Long names leave less room, so pieces are dropped until it all fits.
@@ -52,13 +55,16 @@ export function Slide({ slide: full, still }) {
         {slide.stats?.length > 0 && <dl className="ws-stats">{slide.stats.map(([k, v]) => <div key={k}><dd><Count still={still}>{v}</Count></dd><dt>{k}</dt></div>)}</dl>}
         {slide.cells && <Cells {...slide.cells} className="ws-cells" />}
         {slide.heat && <div><Cells counts={slide.heat} cols={24} className="ws-cells heat" /><div className="ws-hours" aria-hidden="true"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span></div></div>}
-        {slide.list?.length > 0 && <ul className="ws-list">{slide.list.map(([name, value, share], i) => <li key={i} className={share === undefined ? "fact" : ""}><span><Txt>{name}</Txt></span><b><Txt>{value}</Txt></b>{share !== undefined && <i><u style={{ width: `${share ? Math.max(10, share * 100) : 0}%`, animationDelay: `${250 + i * 90}ms` }} /></i>}</li>)}</ul>}
-        {slide.tags?.list.length > 0 && <div className="ws-tags"><p>{slide.tags.label}</p><ul>{slide.tags.list.map((x, i) => <li key={i} style={{ animationDelay: `${250 + i * 70}ms` }}><Txt>{x}</Txt></li>)}</ul></div>}
+        {slide.list?.length > 0 && <ul className="ws-list">{slide.list.map(([name, value, share], i) => <li key={i} className={share === undefined ? "fact" : ""}><span><Txt>{name}</Txt></span><b><Txt>{value}</Txt></b>{share !== undefined && <i><u style={{ width: `${share ? Math.max(10, share * 100) : 0}%`, animationDelay: late(250 + i * 90) }} /></i>}</li>)}</ul>}
+        {slide.tags?.list.length > 0 && <div className="ws-tags"><p>{slide.tags.label}</p><ul>{slide.tags.list.map((x, i) => <li key={i} style={{ animationDelay: late(250 + i * 70) }}><Txt>{x}</Txt></li>)}</ul></div>}
         {slide.note && <p className="ws-note"><Txt>{slide.note}</Txt></p>}
       </div></div>
     </div>
   );
 }
+
+/** Squares in the new slide's color, growing over the old slide (see wipe.js). Backwards they come from the other corner. */
+const Squares = ({ tone, back }) => <div className={`wrap-squares ${tone}`} aria-hidden="true">{Array.from({ length: COLS * ROWS }, (_, i) => { const x = i % COLS, y = Math.floor(i / COLS); return <i key={i} style={{ animationDelay: `${back ? wipeStart(COLS - 1 - x, ROWS - 1 - y) : wipeStart(x, y)}s`, animationDuration: `${GROW}s` }} />; })}</div>;
 
 const SOUND = "igfstats.sound", SECONDS = 9;
 const soundOn = () => { try { return localStorage.getItem(SOUND) !== "off"; } catch { return true; } };
@@ -69,6 +75,16 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
   const [at, setAt] = useState(0), [way, setWay] = useState("next"), [paused, setPaused] = useState(false), [holding, setHolding] = useState(false), [sound, setSound] = useState(soundOn), [sharing, setSharing] = useState(false), [picking, setPicking] = useState(false), [said, setSaid] = useState("");
   const end = at >= story.length, slide = story[Math.min(at, story.length - 1)], last = end, box = useRef(null), fill = useRef(null), music = useRef(null), stopped = paused || holding || sharing || picking;
   const go = useCallback((d) => { setWay(d > 0 ? "next" : "prev"); setAt((i) => Math.max(0, Math.min(story.length, i + d))); }, [story.length]); // the share screen comes after the last slide
+
+  // The slide that's leaving stays underneath until the new one covers it.
+  const shown = `${year}-${slide.id}`, first = useRef(shown), seen = useRef({ shown, slide }), [old, setOld] = useState(null);
+  useLayoutEffect(() => {
+    const last = seen.current; seen.current = { shown, slide };
+    if (last.shown === shown || end || calm()) return;
+    setOld(last.slide);
+    const timer = setTimeout(() => setOld(null), WIPE * 1000 + 150);
+    return () => clearTimeout(timer);
+  }, [shown]);
 
   // A timer, not a CSS animation: those are switched off for people who ask for less motion, and the story has to go on.
   const spent = useRef(0);
@@ -133,7 +149,8 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
         <Dialog.Title className="sr">Wrapped, {end ? "share" : `slide ${at + 1} of ${story.length}`}</Dialog.Title>
         <div className={`wrap-stage${holding ? " holding" : ""}`} ref={box} tabIndex={-1}>
           {end ? <ShareScreen key={String(year)} story={story} year={year} hide={hide} onHide={onHide} onAgain={() => { setWay("prev"); setPaused(false); setAt(0); }} /> : <>
-          <div className="wrap-slide" aria-live="polite"><div key={`${year}-${slide.id}-${hide}`} className={`wrap-in ${way}`}><Slide slide={slide} /></div></div>
+          {old && <div key={`old-${shown}`} className="wrap-old" aria-hidden="true"><Slide slide={old} still /><Squares tone={slide.tone} back={way === "prev"} /></div>}
+          <div className="wrap-slide" aria-live="polite"><div key={`${shown}-${hide}`} className={`wrap-in${old ? " over" : ""}`} style={{ "--wait": first.current === shown ? "0s" : `${WIPE * .7}s` }}><Slide slide={slide} /></div></div>
           <div className="wrap-touch" onPointerDown={down} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} aria-hidden="true" />
           </>}
           <div className={`wrap-top${picking ? " over" : ""}`}>
@@ -170,7 +187,7 @@ const canShare = (files) => typeof navigator.canShare === "function" && navigato
 
 /** Size, names and the buttons, for the chosen slides. `children` go above them, and `aside` next to the names. */
 function ShareControls({ story, picked, year, hide, onHide, aside, children }) {
-  const [format, setFormat] = useState("story"), [files, setFiles] = useState(null), [done, setDone] = useState(""), [error, setError] = useState("");
+  const [format, setFormat] = useState("story"), [music, setMusic] = useState(true), [files, setFiles] = useState(null), [done, setDone] = useState(""), [error, setError] = useState("");
   const f = FORMATS[format], all = picked === "all", app = files && canShare(files);
   // Drawn ahead of time, since browsers only allow sharing right after a click.
   useEffect(() => {
@@ -197,8 +214,35 @@ function ShareControls({ story, picked, year, hide, onHide, aside, children }) {
         <button type="button" className={app ? "" : "strong"} aria-disabled={!files} onClick={files ? keep : undefined}><Download size={17} aria-hidden="true" />{files ? (all ? `Download all ${story.length}` : "Download") : "Preparing…"}</button>
         {!all && typeof ClipboardItem === "function" && <button type="button" aria-disabled={!files} onClick={files ? copy : undefined}><Copy size={17} aria-hidden="true" />Copy image</button>}
       </div>
+      <Video key={`${format}-${music}`} {...{ story, year, format, music, setMusic }} />
       <p role="status">{error || done}</p>
     </>
+  );
+}
+
+/** The whole story as a video. `key` it by everything that changes the result. */
+function Video({ story, year, format, music, setMusic }) {
+  const [part, setPart] = useState(null), [file, setFile] = useState(null), [error, setError] = useState(""), job = useRef(null);
+  useEffect(() => { setFile(null); return () => job.current?.abort(); }, [story]);
+  async function make() {
+    const stop = job.current = new AbortController(); setError(""); setPart(0);
+    try {
+      const { makeVideo } = await import("../../lib/wrapped-video.js"), name = `my-ig-stats-${slug(`${year}-${format}`)}.mp4`;
+      const made = new File([await makeVideo(story, { format, music, signal: stop.signal, onProgress: (x) => !stop.signal.aborted && setPart(x) })], name, { type: "video/mp4" });
+      stop.signal.throwIfAborted(); setFile(made); save(made, name);
+    } catch (e) { if (!stop.signal.aborted) setError(e.message || "The video couldn't be made."); }
+    if (job.current === stop) { job.current = null; setPart(null); }
+  }
+  const busy = part !== null, send = async () => { try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") setError("That didn't work in this browser. The video is in your downloads."); } };
+  return (
+    <div className="ws-video">
+      <div className="ws-row"><span><b>Whole story as a video</b></span><label className="ws-hide"><input type="checkbox" checked={music} disabled={busy} onChange={(e) => setMusic(e.target.checked)} />Music</label></div>
+      <div className="ws-acts">
+        {busy ? <><span className="ws-part" role="progressbar" aria-label="Making the video" aria-valuenow={Math.round(part * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${part})` }} /><span>{part ? `Making video, ${Math.round(part * 100)}%` : "Preparing…"}</span></span><button type="button" onClick={() => job.current?.abort() || setPart(null)}>Cancel</button></>
+          : <><button type="button" onClick={() => (file ? save(file, file.name) : make())}><Clapperboard size={17} aria-hidden="true" />{file ? "Download again" : "Download video"}</button>{file && canShare([file]) && <button type="button" onClick={send}><Share2 size={17} aria-hidden="true" />Send video</button>}</>}
+      </div>
+      {error && <p role="alert">{error}</p>}
+    </div>
   );
 }
 
