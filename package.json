@@ -1,0 +1,28 @@
+{
+  "name": "myigstats",
+  "private": true,
+  "description": "A private, in-browser explorer for your Instagram data export.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.11",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.1",
+    "@neondatabase/serverless": "^1.2.2",
+    "@radix-ui/themes": "^3.3.0",
+    "@tanstack/react-virtual": "^3.15.4",
+    "@vercel/analytics": "^2.0.1",
+    "astro": "^7.5.3",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

@@ -1,0 +1,25 @@
+---
+import Base from "../layouts/Base.astro";
+import { SAVES } from "../lib/saves.js";
+---
+<Base title="Terms of Service" description="The terms for using My IG Stats.">
+  <div class="page narrow">
+    <h1>Terms of Service</h1>
+    <p class="muted">Last updated 28 December 2026</p>
+    <p>By using My IG Stats you agree to these terms.</p>
+    <h2>The service</h2>
+    <p>My IG Stats shows what's in an Instagram data export you open in your browser. It is free, open source and provided as is, without warranties. Instagram decides what an export contains and can change its format, so My IG Stats can't guarantee that everything is complete or accurate.</p>
+    <h2>Your part</h2>
+    <ul>
+      <li>Only open exports of accounts you own or are allowed to manage.</li>
+      <li>Follow Instagram's Terms of Use and Meta's policies.</li>
+      <li>Don't try to break, overload or misuse the service.</li>
+    </ul>
+    <h2>Availability</h2>
+    <p>My IG Stats may change, pause or stop at any time. {SAVES && "When you open an export, your Instagram username is saved to count users and prevent misuse. If you delete it, you can't open exports from that account here until you allow it to be saved again. "}How your data is handled is in the <a href="/privacy">Privacy Policy</a>.</p>
+    <h2>Liability</h2>
+    <p>To the extent the law allows, the maintainer isn't liable for any loss from using or not being able to use My IG Stats.</p>
+    <h2>Instagram and Meta</h2>
+    <p>My IG Stats is not affiliated with, endorsed by or sponsored by Instagram or Meta. Instagram is a trademark of Meta Platforms, Inc.</p>
+  </div>
+</Base>

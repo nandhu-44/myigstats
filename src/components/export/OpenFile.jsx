@@ -1,0 +1,86 @@
+// Choosing an export: a ZIP (or several parts), JSON files, or an unzipped folder, by button or by dropping.
+import { Progress } from "@radix-ui/themes";
+import { ChevronRight, FileArchive, FolderOpen, Lock, Upload } from "lucide-react";
+import { useRef, useState } from "react";
+import { Preview } from "./Preview.jsx";
+import { fmt } from "../../lib/format.js";
+import { Btn, Notice } from "../ui.jsx";
+
+/** Every file in a dropped folder, with its path. */
+async function walk(entry, out) {
+  if (entry.isFile) {
+    const file = await new Promise((ok, no) => entry.file(ok, no));
+    file.path = entry.fullPath.replace(/^\//, "");
+    out.push(file);
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    for (;;) {
+      const batch = await new Promise((ok, no) => reader.readEntries(ok, no));
+      if (!batch.length) break;
+      for (const e of batch) await walk(e, out);
+    }
+  }
+  return out;
+}
+
+export function OpenFile({ saves, onOpen, progress, error, compact }) {
+  const zip = useRef(null), folder = useRef(null);
+  const [over, setOver] = useState(false), [steps, setSteps] = useState(!compact);
+  const pick = (e) => { const files = [...e.target.files]; e.target.value = ""; onOpen(files, files[0]?.name); };
+  async function drop(e) {
+    e.preventDefault(); setOver(false);
+    const items = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
+    const files = [...e.dataTransfer.files];
+    if (!items.some((i) => i.isDirectory)) return onOpen(files, files[0]?.name);
+    const out = [];
+    for (const i of items) await walk(i, out);
+    onOpen(out, items[0].name);
+  }
+  return (
+    <>
+      <section className="open">
+        <h1>Open your Instagram export</h1>
+        <p className="lead">Get your Wrapped, see who unfollowed you, and look through everything Instagram has kept.</p>
+        <div className={`drop${over ? " over" : ""}`} aria-busy={!!progress} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+          <span className="drop-icon"><FileArchive aria-hidden="true" /></span>
+          {progress ? (
+            <div role="status">
+              <strong>Reading your export</strong>
+              <Progress size="2" my="3" value={progress.total ? (progress.done / progress.total) * 100 : undefined} aria-label="Reading your export" />
+              <div className="muted small num">{progress.total ? `${fmt(progress.done)} of ${fmt(progress.total)} data files` : "Listing files"}</div>
+            </div>
+          ) : (
+            <>
+              <strong>Drop your export here</strong>
+              <span className="muted small">The ZIP from Instagram, any size. If it came in parts, add them together. An unzipped folder works too.</span>
+              <div className="actions">
+                <Btn kind="primary" onClick={() => zip.current.click()}><Upload size={16} aria-hidden="true" />Choose files</Btn>
+                <Btn onClick={() => folder.current.click()}><FolderOpen size={16} aria-hidden="true" />Choose a folder</Btn>
+              </div>
+              <a className="sample" href="/demo">or try with sample data</a>
+            </>
+          )}
+          <input ref={zip} type="file" accept=".zip,.json,application/zip,application/json" multiple hidden onChange={pick} data-testid="files" />
+          <input ref={folder} type="file" webkitdirectory="" hidden onChange={pick} />
+        </div>
+        <p className="safe"><Lock size={15} aria-hidden="true" /><span>Your file is read in this browser and never uploaded.{saves && <> Only your Instagram username is saved on our server, to count users and prevent misuse. <a href="/privacy">Privacy</a></>}{compact && " To see everything in an export again, open its file."}</span></p>
+      </section>
+      {error && <Notice warn title="That export couldn't be opened">{error}</Notice>}
+      {!progress && !compact && <Preview />}
+      {!progress && (
+        <details className="steps" open={steps} onToggle={(e) => setSteps(e.currentTarget.open)}>
+          <summary aria-expanded={steps}><ChevronRight aria-hidden="true" />How to get your export</summary>
+          <ol>
+            <li>In Instagram, open your profile, then the menu, then <strong>Accounts Center</strong>.</li>
+            <li>Open <strong>Your information and permissions</strong>, then <strong>Export your information</strong> (<strong>Download your information</strong> in some versions), then <strong>Create export</strong>.</li>
+            <li>Pick your Instagram account, then <strong>Export to device</strong>.</li>
+            <li>Keep all information selected to see everything here. For a quick followers check, keep only <strong>Followers and following</strong>.</li>
+            <li>Set <strong>Date range</strong> to <strong>All time</strong> and <strong>Format</strong> to <strong>JSON</strong>, then <strong>Start export</strong>.</li>
+            <li>Instagram emails you when it's ready, which can take a day or more for a full export. Download the ZIP and open it here.</li>
+          </ol>
+          <p className="muted small" style={{ margin: 0 }}>Do this again in a few weeks to see who followed and unfollowed you in between.</p>
+        </details>
+      )}
+    </>
+  );
+}

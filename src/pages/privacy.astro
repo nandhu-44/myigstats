@@ -1,0 +1,43 @@
+---
+import Base from "../layouts/Base.astro";
+import { SAVES } from "../lib/saves.js";
+---
+<Base title="Privacy Policy" description="What My IG Stats does with your Instagram export, and what it keeps.">
+  <div class="page narrow">
+    <h1>Privacy Policy</h1>
+    <p class="muted">Last updated 28 December 2026</p>
+    <p>My IG Stats opens Instagram data exports in your browser. It has no accounts and no sign-in. Your export stays on your device{SAVES && "; the one thing saved on our server is your Instagram username"}. It is run by Nandhu Krishnan A as an open-source project.</p>
+
+    <h2>Your export</h2>
+    <p>An export can include your messages, photos, searches and login history. Your browser reads the file on your device and it is never uploaded. {SAVES ? "Only two things can leave your device: your own username, and a list of usernames if you choose to look them up. Both are explained below." : "The only thing that can leave your device is a list of usernames, if you choose to look them up (below)."}</p>
+
+    {SAVES && <>
+    <h2>Your username</h2>
+    <p>When you open an export, your Instagram username is read from it and saved on our server, with a random ID for your browser, the dates you first and last opened an export, and how many times you did.</p>
+    <p><strong>Why:</strong> to know how many people use the site, and to help prevent and look into misuse of it. It isn't shown publicly, sold, or used for ads or to contact you.</p>
+    <p>It's stored in a database run by Neon in the United States, and deleted a year after your last visit. To limit repeated requests, a scrambled form of your IP address is also kept briefly, and is never linked to your username. If you don't want your username saved, please don't open an export here.</p>
+
+    <h2>Deleting your username</h2>
+    <p>Press <strong>Clear my data</strong> at the bottom of any page and tick <strong>Also delete my username from the server</strong>. The option appears in a browser you've opened an export in. Your username, dates and visit count are deleted straight away.</p>
+    <p><strong>What changes:</strong> this site only works for accounts whose username is saved. Once you delete yours, exports from that account won't open here.</p>
+    <p><strong>If you change your mind:</strong> open your export again and choose to allow your username to be saved. The site then works as before.</p>
+    <p><strong>What we keep:</strong> to know that a username was deleted, we keep a one-way code made from it, the date you deleted it, and how many times and when it was last tried again. The code can't be turned back into your username, but it does match if the same username is used again. These are kept for as long as the site runs. To have them removed too, contact the maintainer (below).</p>
+    </>}
+
+    <h2>What your browser keeps</h2>
+    <p>From the file, only the followers and following lists, and anything you look up about the people in them, are kept in your browser's local storage, so your next export can be compared. Your choice of light or dark, and whether Wrapped plays music, are kept too. Everything else is forgotten when you close or reload the page. Press <strong>Clear my data</strong> at the bottom of any page to delete all of it. {SAVES && "A random ID is kept as well, so your username can be found and deleted on our server."}</p>
+
+    <h2>Looking up people</h2>
+    <p>If you press <strong>Look up these people</strong> on a followers list, your browser sends the usernames in that list to <a href="https://www.wikidata.org/">Wikidata</a>, run by the Wikimedia Foundation, to find well-known people. Like any website, it sees your IP address (<a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">its privacy policy</a>). Nothing is looked up unless you press the button.</p>
+
+    <h2>Hosting</h2>
+    <p>The site is hosted by Vercel, which handles ordinary web requests, including IP addresses, to deliver the pages.</p>
+
+    <h2>Visitor counts</h2>
+    <p>My IG Stats uses <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</a> to see how many people visit. It records the page you opened, the site that linked you here, and your country, browser, operating system and type of device. It uses no cookies and doesn't identify you. These counts include nothing from your export{SAVES && " and aren't linked to your username"}. There are no ads.</p>
+
+    <h2>Changes and contact</h2>
+    <p>Changes to this policy are posted on this page with a new date. For questions, open an issue on the project's GitHub repository or contact the maintainer through GitHub (nandhu-44).</p>
+    <p class="muted small">My IG Stats is not affiliated with, endorsed by or sponsored by Instagram or Meta.</p>
+  </div>
+</Base>

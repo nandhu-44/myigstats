@@ -1,0 +1,10 @@
+---
+import ExportApp from "../components/export/ExportApp.jsx";
+import Base from "../layouts/Base.astro";
+import { SAVES } from "../lib/saves.js";
+---
+<Base description="Open your Instagram data export and see everything in it: your Wrapped for every year, who unfollowed you, messages, likes and more. Read in your browser, never uploaded.">
+  <div class="page wide">
+    <ExportApp client:only="react" saves={SAVES}><p slot="fallback" class="empty">Loading…</p></ExportApp>
+  </div>
+</Base>

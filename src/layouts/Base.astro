@@ -1,0 +1,120 @@
+---
+import "@fontsource-variable/schibsted-grotesk";
+import "@radix-ui/themes/styles.css";
+import "../styles/global.css";
+import { Moon, Sun } from "lucide-react";
+import { SAVES } from "../lib/saves.js";
+
+interface Props { title?: string; description: string }
+const { title, description } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const url = new URL(path, Astro.site), image = new URL("/og.png", Astro.site), name = "My IG Stats";
+const alt = "My IG Stats: two overlapping story cards, one blue and one rose";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title ? `${title} | ${name}` : name}</title>
+    <meta name="description" content={description}>
+    <link rel="canonical" href={url}>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="application-name" content={name}>
+    <meta name="apple-mobile-web-app-title" content={name}>
+    <meta name="author" content="Nandhu Krishnan A">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content={name}>
+    <meta property="og:title" content={title || name}>
+    <meta property="og:description" content={description}>
+    <meta property="og:url" content={url}>
+    <meta property="og:image" content={image}>
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content={alt}>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content={title || name}>
+    <meta name="twitter:description" content={description}>
+    <meta name="twitter:image" content={image}>
+    <meta name="twitter:image:alt" content={alt}>
+    <link rel="manifest" href="/site.webmanifest">
+    <script is:inline>
+      // Radix takes light or dark from this class, so set it before anything is drawn.
+      // Dark unless the visitor picked light with the button in the header.
+      let light = false;
+      try { light = localStorage.getItem("igfstats.theme") === "light"; } catch { /* storage is blocked */ }
+      document.documentElement.classList.toggle("dark", !light);
+    </script>
+  </head>
+  <body class="radix-themes" data-accent-color="gray" data-gray-color="gray" data-panel-background="solid" data-radius="large" data-scaling="100%" data-has-background="false" data-analytics={process.env.VERCEL ? "on" : undefined}>
+    <header class="topbar">
+      <div>
+        <a class="logo" href="/"><img src="/logo.png" alt="" width="32" height="32">My IG Stats</a>
+        <nav aria-label="More">
+          <a class="credit" href="https://www.instagram.com/_nandhu_kn/" target="_blank" rel="noopener noreferrer" aria-label="Follow @_nandhu_kn on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2.2" aria-hidden="true"><defs><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3"><stop stop-color="#feda75" /><stop offset=".25" stop-color="#fa7e1e" /><stop offset=".55" stop-color="#d62976" /><stop offset=".8" stop-color="#962fbf" /><stop offset="1" stop-color="#4f5bd5" /></linearGradient></defs><rect x="3" y="3" width="18" height="18" rx="5.5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.2" cy="6.8" r="1.3" fill="#962fbf" stroke="none" /></svg><span>_nandhu_kn</span></a>
+          <button id="theme" type="button" aria-label="Switch between light and dark"><Sun size={18} /><Moon size={18} /></button>
+        </nav>
+      </div>
+    </header>
+    <main><slot /></main>
+    <footer class="site-footer">
+      <div>
+        <p>Made by <a href="https://www.instagram.com/_nandhu_kn/" target="_blank" rel="noopener noreferrer">@_nandhu_kn</a>. Not affiliated with, endorsed by or sponsored by Instagram or Meta.</p>
+        <a class="gh" href="https://github.com/nandhu-44/myigstats" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>Open source on GitHub</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <button id="clear" type="button">Clear my data</button>
+      </div>
+    </footer>
+    <dialog id="clear-box" class="clear-box" aria-labelledby="clear-title">
+      <form method="dialog">
+        <h2 id="clear-title">Clear your data?</h2>
+        <p id="clear-text">This deletes your saved followers and following lists, anything you looked up about people, and your light or dark and music choices. It also closes the export you have open. Your export file isn't touched.</p>
+        {SAVES && <label id="clear-server" hidden><input type="checkbox"><span><b>Also delete my username from the server.</b> Exports from your account won't open here after that, unless you allow it to be saved again. We keep a one-way code of it, so we know it was deleted.</span></label>}
+        <div><button value="cancel">Cancel</button><button class="go" value="clear">Clear my data</button></div>
+      </form>
+    </dialog>
+    <script>
+      import { inject } from "@vercel/analytics";
+      import { pageOnly } from "../lib/analytics.js";
+      import { forgetVisits, hasVisits } from "../lib/visit.js";
+      // Moving around inside an export only changes the part after #, which isn't counted or sent. Only on Vercel.
+      if (document.body.dataset.analytics) inject({ beforeSend: pageOnly });
+      const box = document.getElementById("clear-box") as HTMLDialogElement;
+      const server = document.getElementById("clear-server"), alsoServer = server?.querySelector("input");
+      document.getElementById("clear")!.addEventListener("click", () => {
+        box.returnValue = "";
+        if (server && alsoServer) { server.hidden = !hasVisits(); alsoServer.checked = false; }
+        box.showModal();
+      });
+      box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
+      box.addEventListener("close", async () => {
+        if (box.returnValue !== "clear") return;
+        // If the server can't be reached, the id stays so that clearing again can finish the job.
+        const asked = Boolean(alsoServer?.checked), gone = !asked || (await forgetVisits());
+        try { for (const key of Object.keys(localStorage)) if (key.startsWith("igfstats.") && (gone || key !== "igfstats.visitor.v1")) localStorage.removeItem(key); } catch { /* storage is blocked, so nothing was saved */ }
+        // Start over, so nothing from before is left on the page.
+        try { sessionStorage.setItem("igfstats.cleared", !gone ? "failed" : asked ? "all" : "local"); } catch { /* only the message below is lost */ }
+        history.replaceState(null, "", location.pathname);
+        location.reload();
+      });
+      try {
+        const cleared = sessionStorage.getItem("igfstats.cleared");
+        if (cleared) {
+          sessionStorage.removeItem("igfstats.cleared");
+          const note = Object.assign(document.createElement("p"), { className: "cleared", textContent: cleared === "failed" ? "Cleared from this browser, but our server couldn't be reached. Try again later to delete your username." : cleared === "all" ? "Your data was cleared and your username was deleted." : "Your data was cleared from this browser." });
+          note.setAttribute("role", "status");
+          document.body.append(note);
+          setTimeout(() => note.remove(), cleared === "failed" ? 12000 : 5000);
+        }
+      } catch { /* storage is blocked */ }
+      document.getElementById("theme")!.addEventListener("click", () => {
+        const dark = document.documentElement.classList.toggle("dark");
+        try { localStorage.setItem("igfstats.theme", dark ? "dark" : "light"); } catch { /* the choice lasts until the next page */ }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+---
+import { DemoPage } from "../components/export/ExportApp.jsx";
+import Base from "../layouts/Base.astro";
+---
+<Base title="Demo" description="Explore My IG Stats with a made-up Instagram export: Wrapped, chat stats, unfollowers, searches and ad interests, without uploading anything.">
+  <div class="page wide">
+    <DemoPage client:only="react"><p slot="fallback" class="empty">Opening the sample export…</p></DemoPage>
+  </div>
+</Base>
