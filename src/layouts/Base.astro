@@ -5,8 +5,8 @@ import "../styles/global.css";
 import { Moon, Sun } from "lucide-react";
 import { SAVES } from "../lib/saves.js";
 
-interface Props { title?: string; description: string }
-const { title, description } = Astro.props;
+interface Props { title?: string; description: string; hidden?: boolean }
+const { title, description, hidden } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const url = new URL(path, Astro.site), image = new URL("/og.png", Astro.site), name = "My IG Stats";
 const alt = "My IG Stats: two overlapping story cards, one blue and one rose";
@@ -18,7 +18,7 @@ const alt = "My IG Stats: two overlapping story cards, one blue and one rose";
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{title ? `${title} | ${name}` : name}</title>
     <meta name="description" content={description}>
-    <link rel="canonical" href={url}>
+    {hidden ? <meta name="robots" content="noindex"> : <link rel="canonical" href={url}>}
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta name="theme-color" content="#0a0a0a">

@@ -526,3 +526,4 @@ mark { background: #ffe08a; color: #171717; border-radius: 2px; }
   .wrap-hero { grid-template-columns: 1fr; gap: 22px; } .wrap-poster { width: 210px; }
   .wrap-box.rt-DialogContent { border-radius: 0; position: fixed; inset: 0; width: 100%; max-height: none; margin: 0; } .wrap-stage { height: 100dvh; width: 100vw; aspect-ratio: auto; }
 }
+.returning .first { visibility: hidden; }

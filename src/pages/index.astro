@@ -1,10 +1,23 @@
 ---
 import ExportApp from "../components/export/ExportApp.jsx";
+import Landing from "../components/export/Landing.jsx";
 import Base from "../layouts/Base.astro";
 import { SAVES } from "../lib/saves.js";
+const about = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", name: "My IG Stats", url: Astro.site },
+    { "@type": "WebApplication", name: "My IG Stats", url: Astro.site, applicationCategory: "UtilitiesApplication", operatingSystem: "Any", browserRequirements: "Requires JavaScript", description: "See everything in your Instagram data export in your browser: a Wrapped for every year, who unfollowed you, chats and more.", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+  ],
+};
 ---
 <Base description="Open your Instagram data export and see everything in it: your Wrapped for every year, who unfollowed you, messages, likes and more. Read in your browser, never uploaded.">
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(about)} />
+  <script is:inline>
+    // People who've been here before get their own page, so don't show them the first-visit one while it loads.
+    try { if (localStorage.getItem("igfstats.exports.v1")) document.documentElement.classList.add("returning"); } catch { /* storage is blocked */ }
+  </script>
   <div class="page wide">
-    <ExportApp client:only="react" saves={SAVES}><p slot="fallback" class="empty">Loading…</p></ExportApp>
+    <ExportApp client:only="react" saves={SAVES}><div slot="fallback" class="first"><Landing saves={SAVES} /></div></ExportApp>
   </div>
 </Base>
