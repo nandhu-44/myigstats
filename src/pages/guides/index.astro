@@ -1,0 +1,10 @@
+---
+import Base from "../../layouts/Base.astro";
+import { GUIDES } from "../../lib/guides.js";
+---
+<Base title="Guides" description="Short guides to your Instagram data: getting a Wrapped, seeing who unfollowed you, downloading your data and fixing a slow export.">
+  <div class="page narrow guide">
+    <h1>Guides</h1>
+    <ul class="guide-list">{GUIDES.map((g) => <li><a href={`/guides/${g.slug}`}>{g.title}</a><span>{g.about}</span></li>)}</ul>
+  </div>
+</Base>

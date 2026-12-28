@@ -83,10 +83,10 @@ export function OpenFile({ saves, onOpen, progress, error, compact }) {
           <p>The more you ask for, the longer Instagram takes. A smaller export is often ready much earlier:</p>
           <ul>
             <li><strong>Only want unfollowers?</strong> Select just <strong>Followers and following</strong>, with <strong>All time</strong>. This is the quickest.</li>
-            <li><strong>Only want this year's Wrapped?</strong> Set <strong>Date range</strong> to the last year.</li>
+            <li><strong>Only want this year's Wrapped?</strong> Set <strong>Date range</strong> to the last year. Its followers list can be incomplete, so don't use it for unfollowers.</li>
             <li><strong>Don't need sharp photos and videos?</strong> Set <strong>Media quality</strong> to <strong>Lower</strong>. Your stats stay the same.</li>
           </ul>
-          <p>You can start a small one now and a full one as well, then open each when it arrives.</p>
+          <p>You can start a small one now and a full one as well, then open each when it arrives. More in <a href="/guides/export-taking-too-long">why exports take so long</a>.</p>
           <p className="muted small" style={{ margin: 0 }}>Do this again in a few weeks to see who followed and unfollowed you in between.</p>
         </details>
       )}

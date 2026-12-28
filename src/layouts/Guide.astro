@@ -1,0 +1,18 @@
+---
+import { GUIDES } from "../lib/guides.js";
+import Base from "./Base.astro";
+
+interface Props { slug: string; description: string }
+const { slug, description } = Astro.props;
+const guide = GUIDES.find((g) => g.slug === slug)!;
+---
+<Base title={guide.title} description={description}>
+  <article class="page narrow guide">
+    <p class="muted small"><a href="/guides">Guides</a></p>
+    <h1>{guide.title}</h1>
+    <slot />
+    <h2>More guides</h2>
+    <ul>{GUIDES.filter((g) => g.slug !== slug).map((g) => <li><a href={`/guides/${g.slug}`}>{g.title}</a></li>)}</ul>
+    <p class="muted small">Last updated 28 December 2026. Instagram moves and renames its menus often, so yours may look a little different. <a href="https://github.com/nandhu-44/myigstats/issues">Tell us if something here is wrong</a>.</p>
+  </article>
+</Base>

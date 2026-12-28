@@ -527,3 +527,7 @@ mark { background: #ffe08a; color: #171717; border-radius: 2px; }
   .wrap-box.rt-DialogContent { border-radius: 0; position: fixed; inset: 0; width: 100%; max-height: none; margin: 0; } .wrap-stage { height: 100dvh; width: 100vw; aspect-ratio: auto; }
 }
 .returning .first { visibility: hidden; }
+/* Guides */
+.guide .lead { font-size: 1.12rem; color: var(--muted); } .guide h1 { text-wrap: balance; } .guide > p:first-child { margin: 0 0 10px; } .guide img { display: block; width: 100%; height: auto; margin: 24px 0; } .guide h3 { margin: 1.4em 0 .3em; font-size: 1.05rem; } .guide code { font-size: .9em; padding: 2px 5px; border-radius: 5px; background: var(--surface); } .guide li::marker { font-variant-numeric: normal; }
+.guide-list { list-style: none; padding: 0; } .guide-list li { padding: 16px 0; border-top: 1px solid var(--line); } .guide-list a { font-size: 1.1rem; font-weight: 650; } .guide-list span { display: block; margin-top: 3px; color: var(--muted); }
+.guide table { width: 100%; } .guide :is(th, td), .guide :is(th, td):not(:first-child) { text-align: left; white-space: normal; vertical-align: top; padding-right: 12px; }

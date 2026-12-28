@@ -1,0 +1,36 @@
+---
+import Guide from "../../layouts/Guide.astro";
+import { SAVES } from "../../lib/saves.js";
+---
+<Guide slug="who-unfollowed-you" description="See who unfollowed you on Instagram without giving any app your password, by comparing two of your own data exports. Free, step by step.">
+  <p class="lead">Instagram doesn't tell you when someone unfollows you. You can work it out safely by comparing two copies of your own followers list, taken some time apart.</p>
+
+  <h2>Step by step</h2>
+  <ol>
+    <li><a href="/guides/download-instagram-data">Ask Instagram for an export</a> with only <strong>Followers and following</strong>, set to <strong>All time</strong> and <strong>JSON</strong>. It's small, so it's usually the quickest kind.</li>
+    <li>Open the ZIP on <a href="/">My IG Stats</a>. You'll see straight away who doesn't follow you back.</li>
+    <li>In a few weeks, export again with the same settings and open that one too, in the same browser.</li>
+  </ol>
+  <p>You'll then see who unfollowed you and who's new in between. <a href="/demo#followers">See it with sample data</a>.</p>
+
+  <h2>Why one export isn't enough</h2>
+  <p>An export lists who follows you now. It has no record of who left. The "recently unfollowed" file in it is about accounts <em>you</em> unfollowed, not people who unfollowed you. So the first export is your starting point, and nobody can tell you who left before it.</p>
+
+  <h2>Always choose All time</h2>
+  <p>With a shorter date range, the list can leave out people who followed you earlier. Comparing it with a full list would then make them look like they'd unfollowed you.</p>
+
+  <h2>Someone's on the list, but did they really unfollow me?</h2>
+  <p>Usually, but not always. People also drop off your list when they:</p>
+  <ul>
+    <li>delete or deactivate their account</li>
+    <li>block you, or you block them</li>
+    <li>are removed by Instagram, for example as a fake account</li>
+  </ul>
+  <p>Someone who changed their username can show up as one person lost and one gained. Open their profile before you say anything.</p>
+
+  <h2>Why not use an unfollower app?</h2>
+  <p>Many ask you to sign in with your Instagram password. That gives a stranger full use of your account, and Instagram can lock or restrict accounts it sees being used by automated tools. Your export is Instagram's own feature, so there's no login to hand over.</p>
+
+  <h2>What happens to my list?</h2>
+  <p>It's kept in your own browser, so the next export can be compared with it. <strong>Clear my data</strong>, at the bottom of every page, deletes it. {SAVES && <>Only your own username is saved on our server. The <a href="/privacy">privacy policy</a> explains why.</>}</p>
+</Guide>
