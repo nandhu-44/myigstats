@@ -24,8 +24,9 @@ async function walk(entry, out) {
 }
 
 export function OpenFile({ saves, onOpen, progress, error, compact }) {
-  const zip = useRef(null), folder = useRef(null);
+  const zip = useRef(null), folder = useRef(null), help = useRef(null);
   const [over, setOver] = useState(false), [steps, setSteps] = useState(!compact);
+  const showSteps = () => { help.current.open = true; help.current.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); help.current.querySelector("summary").focus({ preventScroll: true }); };
   const pick = (e) => { const files = [...e.target.files]; e.target.value = ""; onOpen(files, files[0]?.name); };
   async function drop(e) {
     e.preventDefault(); setOver(false);
@@ -57,7 +58,7 @@ export function OpenFile({ saves, onOpen, progress, error, compact }) {
                 <Btn kind="primary" onClick={() => zip.current.click()}><Upload size={16} aria-hidden="true" />Choose files</Btn>
                 <Btn onClick={() => folder.current.click()}><FolderOpen size={16} aria-hidden="true" />Choose a folder</Btn>
               </div>
-              <a className="sample" href="/demo">or try with sample data</a>
+              <p className="sample">No export yet? <button type="button" onClick={showSteps}>See how to get one</button> or <a href="/demo">try with sample data</a></p>
             </>
           )}
           <input ref={zip} type="file" accept=".zip,.json,application/zip,application/json" multiple hidden onChange={pick} data-testid="files" />
@@ -68,16 +69,24 @@ export function OpenFile({ saves, onOpen, progress, error, compact }) {
       {error && <Notice warn title="That export couldn't be opened">{error}</Notice>}
       {!progress && !compact && <Preview />}
       {!progress && (
-        <details className="steps" open={steps} onToggle={(e) => setSteps(e.currentTarget.open)}>
+        <details className="steps" ref={help} open={steps} onToggle={(e) => setSteps(e.currentTarget.open)}>
           <summary aria-expanded={steps}><ChevronRight aria-hidden="true" />How to get your export</summary>
           <ol>
             <li>In Instagram, open your profile, then the menu, then <strong>Accounts Center</strong>.</li>
             <li>Open <strong>Your information and permissions</strong>, then <strong>Export your information</strong> (<strong>Download your information</strong> in some versions), then <strong>Create export</strong>.</li>
             <li>Pick your Instagram account, then <strong>Export to device</strong>.</li>
-            <li>Keep all information selected to see everything here. For a quick followers check, keep only <strong>Followers and following</strong>.</li>
-            <li>Set <strong>Date range</strong> to <strong>All time</strong> and <strong>Format</strong> to <strong>JSON</strong>, then <strong>Start export</strong>.</li>
+            <li>Keep all information selected to see everything here, or pick less to get it sooner (below).</li>
+            <li>Set <strong>Date range</strong> to <strong>All time</strong> and <strong>Format</strong> to <strong>JSON</strong>. HTML exports can't be read here. Then <strong>Start export</strong>.</li>
             <li>Instagram emails you when it's ready, which can take a day or more for a full export. Download the ZIP and open it here.</li>
           </ol>
+          <h3>Get it sooner</h3>
+          <p>The more you ask for, the longer Instagram takes. A smaller export is often ready much earlier:</p>
+          <ul>
+            <li><strong>Only want unfollowers?</strong> Select just <strong>Followers and following</strong>, with <strong>All time</strong>. This is the quickest.</li>
+            <li><strong>Only want this year's Wrapped?</strong> Set <strong>Date range</strong> to the last year.</li>
+            <li><strong>Don't need sharp photos and videos?</strong> Set <strong>Media quality</strong> to <strong>Lower</strong>. Your stats stay the same.</li>
+          </ul>
+          <p>You can start a small one now and a full one as well, then open each when it arrives.</p>
           <p className="muted small" style={{ margin: 0 }}>Do this again in a few weeks to see who followed and unfollowed you in between.</p>
         </details>
       )}

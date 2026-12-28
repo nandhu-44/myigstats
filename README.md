@@ -44,6 +44,10 @@ Both pictures show the demo's made-up data.
 2. Choose **Export to device**, **All time** and **JSON**.
 3. When Instagram emails you, download the ZIP and open it on the site.
 
+**Want it sooner?** The more you ask for, the longer Instagram takes. For unfollowers only, select just **Followers and
+following**, with **All time**. For one year's Wrapped, set the date range to that year. Lower media quality helps too, and
+doesn't change your stats.
+
 Open another export in a few weeks to see who followed and unfollowed you in between.
 
 ## Privacy

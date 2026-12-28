@@ -29,6 +29,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; } html.dark { color-
 body.radix-themes { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--sans); }
 main { flex: 1; width: 100%; }
 a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a.name { white-space: nowrap; font-size: .92em; text-decoration-style: dotted; } /* a name or handle in running text never splits over two lines */
 h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; letter-spacing: -.015em; font-weight: 700; text-wrap: balance; }
 h1 { font-size: clamp(1.9rem, 4.4vw, 2.9rem); letter-spacing: -.03em; line-height: 1.08; }
 h2 { font-size: 1.3rem; }
@@ -154,7 +155,8 @@ details.qa p { margin: 8px 0 0 25px; color: var(--muted); max-width: 68ch; }
 .open { max-width: 860px; margin: 0 auto; padding: 60px 0 52px; text-align: center; } .open h1 { max-width: none; margin-bottom: 12px; text-wrap: balance; }
 .open .lead { max-width: 56ch; margin: 0 auto 28px; font-size: 1.08rem; color: var(--muted); text-wrap: balance; }
 .open .safe { display: flex; justify-content: center; gap: 8px; max-width: 66ch; margin: 14px auto 0; font-size: .88rem; color: var(--muted); text-align: left; } .open .safe svg { flex: none; margin-top: 3px; }
-.open .sample { font-size: .93rem; color: var(--muted); padding: 6px; } .open .sample:hover { color: var(--fg); }
+.open .sample { margin: 0; padding: 6px; font-size: .93rem; color: var(--muted); } .open .sample button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; cursor: pointer; } .open .sample a { color: inherit; white-space: nowrap; } .open .sample :is(a, button):hover { color: var(--fg); }
+.steps li::marker { font-variant-numeric: normal; } .steps h3 { margin: 18px 0 6px; font-size: 1rem; } .steps ul { margin: 0 0 14px; padding-left: 22px; max-width: 72ch; }
 .drop { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 270px; text-align: center; padding: 28px 20px; border: 2px dashed color-mix(in srgb, var(--muted) 45%, var(--line)); border-radius: var(--r-lg); background: var(--raised); }
 .drop.over { border-color: var(--accent); background: var(--surface); }
 .drop-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--surface); color: var(--accent); display: grid; place-items: center; margin-bottom: 8px; } .drop-icon svg { width: 26px; height: 26px; }
