@@ -1,8 +1,8 @@
 ---
 import ExportApp from "../components/export/ExportApp.jsx";
-import Landing from "../components/export/Landing.jsx";
 import Base from "../layouts/Base.astro";
 import { SAVES } from "../lib/saves.js";
+const title = "My IG Stats — Instagram Wrapped & Unfollowers";
 const image = new URL("/og.png", Astro.site), author = { "@type": "Person", name: "Nandhu Krishnan A", url: "https://github.com/nandhu-44" };
 const about = {
   "@context": "https://schema.org",
@@ -12,13 +12,13 @@ const about = {
   ],
 };
 ---
-<Base fullTitle="My IG Stats — Instagram Wrapped & Unfollowers" description="Open your Instagram data export and see everything in it: your Wrapped for every year, who unfollowed you, messages, likes and more. Read in your browser, never uploaded.">
+<Base fullTitle={title} shareTitle={title} description="See your Instagram Wrapped, who unfollowed you, messages, likes and more from your own data export. Read in your browser, never uploaded.">
   <script is:inline type="application/ld+json" set:html={JSON.stringify(about)} />
   <script is:inline>
     // People who've been here before get their own page, so don't show them the first-visit one while it loads.
     try { if (localStorage.getItem("igfstats.exports.v1")) document.documentElement.classList.add("returning"); } catch { /* storage is blocked */ }
   </script>
   <div class="page wide">
-    <ExportApp client:only="react" saves={SAVES}><div slot="fallback" class="first"><Landing saves={SAVES} /></div></ExportApp>
+    <div class="first"><ExportApp client:load saves={SAVES} /></div>
   </div>
 </Base>

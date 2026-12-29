@@ -1,7 +1,7 @@
 // The export page: open a file, then explore it. Everything stays in this tab, apart from the followers and
 // following lists, which saved.js keeps for the next comparison.
 import { ArrowLeft, LayoutGrid } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { analyze, compare } from "../../lib/export-lib.js";
 import { fmt, fmtDate } from "../../lib/format.js";
 import { addSaved, loadSaved, savedDate, storeSaved } from "../../lib/saved.js";
@@ -24,10 +24,14 @@ function ExportApp({ saves }) {
   const [archive, setArchive] = useState(null);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(loadSaved);
+  const [saved, setSaved] = useState([]);
   const [viewId, setViewId] = useState(null);
   const [unstored, setUnstored] = useState(false);
   const [held, setHeld] = useState(null); // an export whose username was deleted, until it's allowed again
+
+  // The page is first drawn on the server, which can't know what's saved in this browser. index.astro hides that first
+  // version from people who've been here before, until this has run.
+  useLayoutEffect(() => { setSaved(loadSaved()); document.documentElement.classList.remove("returning"); }, []);
 
   async function open(files, name) {
     if (!files.length || progress) return;
@@ -70,7 +74,7 @@ function ExportApp({ saves }) {
       {followers || <p className="empty" role="status">Loading…</p>}
     </>
   );
-  if (!archive || progress) return <><OpenFile saves={saves} onChoose={() => loadRest().catch(() => {})} onOpen={open} progress={progress} error={error} compact={saved.length > 0} />{saved.length > 0 && !progress && <Saved saved={saved} />}</>;
+  if (!archive || progress) return <><OpenFile key={saved.length > 0 ? "back" : "new"} saves={saves} onChoose={() => loadRest().catch(() => {})} onOpen={open} progress={progress} error={error} compact={saved.length > 0} />{saved.length > 0 && !progress && <Saved saved={saved} />}</>;
   return <rest.Explorer archive={archive} followers={followers} unstored={unstored} saved={saved} viewId={viewId} onClose={() => { location.hash = ""; setArchive(null); }} />;
 }
 

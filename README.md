@@ -25,7 +25,8 @@
 
 ## Features
 
-- **Wrapped:** a story for every year and for all time, with pictures to share and a switch to hide names
+- **Wrapped:** a story for every year and for all time, to share as pictures or as an MP4 video with music, with a switch to hide
+  names
 - **Followers:** who unfollowed you, who doesn't follow you back, and which of them are famous
 - **Messages:** every chat with search, media, links and stats
 - **Activity:** likes, comments, posts, stories, searches, ads and logins, by day, month and year

@@ -6,7 +6,7 @@ const subscribe = (f) => { window.addEventListener("hashchange", f); return () =
 export const to = (section, key, at) => `#${section}${key ? `/${encodeURIComponent(key)}` : ""}${key && at ? `/${at}` : ""}`;
 
 export function useRoute() {
-  const hash = useSyncExternalStore(subscribe, () => location.hash);
+  const hash = useSyncExternalStore(subscribe, () => location.hash, () => ""); // the server doesn't know what comes after #
   const [section, key = "", at = ""] = hash.slice(1).split("/");
   try { return { section, key: decodeURIComponent(key), at }; } catch { return { section, key: "", at }; }
 }
