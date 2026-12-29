@@ -2,7 +2,8 @@
 // following lists, which saved.js keeps for the next comparison.
 import { ArrowLeft, FolderOpen, Gift, Heart, History, Images, LayoutGrid, Megaphone, MessageCircle, Package, Search, ShieldCheck, TextSearch, Files as FilesIcon, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { openArchive, scanArchive, SECTIONS } from "../../lib/archive.js";
+import { SECTIONS } from "../../lib/archive.js";
+import { openExport } from "../../lib/reader.js";
 import { analyze, compare } from "../../lib/export-lib.js";
 import { bytes, compact, fmt, fmtDate } from "../../lib/format.js";
 import { demoFiles } from "../../lib/demo.js";
@@ -44,9 +45,8 @@ function ExportApp({ saves }) {
     if (!files.length || progress) return;
     setError(""); setHeld(null); setProgress({ done: 0, total: 0 });
     try {
-      const entries = await openArchive(files);
       let last = 0;
-      const a = await scanArchive(entries, (done, total) => {
+      const a = await openExport(files, (done, total) => {
         const now = performance.now();
         if (now - last > 80 || done === total) { last = now; setProgress({ done, total }); }
       });
@@ -88,7 +88,7 @@ function Demo() {
   useEffect(() => {
     let live = true;
     (async () => {
-      const { list, older } = await demoFiles(), a = await scanArchive(await openArchive(list)), r = snapshotOf(a.connections, a.exportedAt);
+      const { list, older } = await demoFiles(), a = await openExport(list), r = snapshotOf(a.connections, a.exportedAt);
       if (live) { setSaved([older, r]); setViewId(r.id); setState({ ...a, name: "Sample export" }); }
     })().catch((e) => live && setError(e.message));
     return () => { live = false; };

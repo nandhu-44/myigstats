@@ -37,8 +37,19 @@ const blank = (year) => ({
 const AUTOMATIC = /sent an attachment\.?$|^liked a message$|^reacted .+ to your message|started an? (audio|video) call|missed an? (audio|video) call|(audio|video) call ended|sent a (photo|video|voice message|live location)/i;
 const EMOJI = /\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f)?(?:\u200d\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f)?)*|\p{Regional_Indicator}{2}/gu;
 
+/** What there is to read, as lists of about the same amount of work: [{ds}] or [{t}]. */
+export function shareJobs(archive, n) {
+  const jobs = [...archive.datasets.filter((d) => d.count).map((ds) => ({ ds, count: ds.count })), ...archive.threads.map((t) => ({ t, count: t.count }))];
+  const lists = Array.from({ length: n }, () => ({ size: 0, jobs: [] }));
+  for (const job of jobs.sort((x, y) => y.count - x.count)) { const l = lists.reduce((x, y) => (y.size < x.size ? y : x)); l.size += job.count; l.jobs.push(job); }
+  return lists.map((l) => l.jobs).filter((l) => l.length);
+}
+
 /** Reads everything once. Returns {years: [newest, ...], of: Map(year or "all" -> totals)}. */
-export async function gather(archive, { onProgress = () => {}, stopped = () => false } = {}) {
+export async function gather(archive, options) { const part = await gatherPart(archive, shareJobs(archive, 1)[0] || [], options); return part && finishGather([part]); }
+
+/** The reading half of gather, for some of the jobs. What it returns can be sent between threads. */
+export async function gatherPart(archive, jobs, { onProgress = () => {}, stopped = () => false } = {}) {
   const of = new Map([["all", blank("all")]]);
   const buckets = (when) => {
     const y = new Date(when * 1000).getFullYear();
@@ -48,7 +59,6 @@ export async function gather(archive, { onProgress = () => {}, stopped = () => f
   };
   const act = (b, when) => { bump(b.days, dayOf(when)); bump(b.months, monthOf(when)); const d = new Date(when * 1000); b.hours[d.getDay() * 24 + d.getHours()]++; };
   const { me } = archive, own = archive.profile.username;
-  const jobs = [...archive.datasets.filter((d) => d.count).map((ds) => ({ ds })), ...archive.threads.map((t) => ({ t }))];
 
   // People are told apart by their conversation with you, since names can repeat. A name seen elsewhere, such as on a
   // reaction in a group, only counts for someone if exactly one conversation has it.
@@ -114,6 +124,24 @@ export async function gather(archive, { onProgress = () => {}, stopped = () => f
     try { await (ds ? list(ds) : chat(t)); } catch { /* unreadable files are listed under All files */ }
     if (i % 8 === 7) await new Promise((r) => setTimeout(r));
   }
+  return { of, interests, signup };
+}
+
+const addMaps = (into, from, add = (x, y) => (x || 0) + y) => { for (const [k, v] of from) into.set(k, into.has(k) ? add(into.get(k), v) : v); return into; };
+const addNumbers = (x, y) => { for (const k in y) if (typeof y[k] === "number") x[k] = (x[k] || 0) + y[k]; return x; };
+function addYear(a, b) {
+  addNumbers(a.counts, b.counts); a.reels += b.reels; a.posts += b.posts; b.hours.forEach((n, i) => { a.hours[i] += n; });
+  for (const k of ["days", "months", "emoji", "tags", "searches"]) addMaps(a[k], b[k]);
+  addMaps(a.given, b.given, addNumbers);
+  addMaps(a.people, b.people, (x, y) => { addMaps(x.days, y.days); return addNumbers(x, y); });
+  addMaps(a.groups, b.groups);
+  return a;
+}
+
+/** The adding-up half: puts what gatherPart returned back together. */
+export function finishGather(parts) {
+  const of = new Map(), interests = new Set(parts.flatMap((p) => [...p.interests])), signup = parts.reduce((a, p) => (p.signup && (!a || p.signup < a) ? p.signup : a), null);
+  for (const p of parts) addMaps(of, p.of, addYear);
   // A year with only a stray record or two has no story to tell.
   const years = [...of.keys()].filter((y) => y !== "all" && [...of.get(y).days.values()].reduce((a, b) => a + b, 0) + of.get(y).counts.received >= 20).sort((a, b) => b - a);
   const all = summarize(of.get("all")), first = Math.min(...of.get("all").days.keys());

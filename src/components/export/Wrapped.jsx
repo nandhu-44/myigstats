@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { analyze, compare } from "../../lib/export-lib.js";
 import { fmt, fmtDate, plural } from "../../lib/format.js";
 import { savedDate } from "../../lib/saved.js";
-import { archetype, gather, givenText, slides, supportText } from "../../lib/wrapped.js";
+import { archetype, givenText, slides, supportText } from "../../lib/wrapped.js";
 import { Btn, Panel } from "../ui.jsx";
 import { to } from "./route.js";
 import { Player, Slide } from "./Story.jsx";
@@ -25,7 +25,7 @@ export function Wrapped({ archive, route, saved, viewId }) {
   useEffect(() => {
     if (data) return;
     let live = true, drawn = 0;
-    gather(archive, { stopped: () => !live, onProgress: (n, all) => { const now = performance.now(); if (live && now - drawn > 100) { drawn = now; setProgress(n / all); } } })
+    archive.wrapped((part) => { const now = performance.now(); if (live && now - drawn > 100) { drawn = now; setProgress(part); } })
       .then((r) => { if (r && live) { done.set(archive, r); setData(r); } });
     return () => { live = false; };
   }, [archive]);

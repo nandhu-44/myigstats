@@ -2,12 +2,12 @@
 import assert from "node:assert";
 import { crc32, deflateRawSync } from "node:zlib";
 import { test } from "node:test";
-import { accountOf, combine, duration, fixAll, fixText, headline, loadAccount, loadDataset, loadMonth, loadThread, normalizePath, openArchive, scanArchive, sectionOf, threadDetails, toRecords, toSeconds } from "../src/lib/archive.js";
+import { accountOf, combine, duration, fixAll, fixText, headline, loadAccount, loadDataset, loadMonth, loadThread, finishScan, normalizePath, openArchive, scanArchive, scanFiles, shareOut, sectionOf, threadDetails, toRecords, toSeconds } from "../src/lib/archive.js";
 import { analyze, compare, parseConnections, sameLists, usernameFromHref } from "../src/lib/export-lib.js";
 import { createHandlers } from "../api/visit.mjs";
 import { pageOnly } from "../src/lib/analytics.js";
 import { demoExport } from "../src/lib/demo.js";
-import { archetype, gather, HIDDEN, hideName, kindOfList, oddest, pieces, slides, trim } from "../src/lib/wrapped.js";
+import { archetype, finishGather, gather, gatherPart, HIDDEN, hideName, kindOfList, oddest, pieces, shareJobs, slides, trim } from "../src/lib/wrapped.js";
 import { shades } from "../src/lib/shades.js";
 import { facets, highlight, monthsIn, narrow, searchAll, terms } from "../src/lib/search.js";
 import { audience, fame, personFilters, readWiki, sortPeople } from "../src/lib/accounts.js";
@@ -439,4 +439,20 @@ test("archetypes follow the numbers, and private interests stay off the card", (
   const slide = { list: [1, 2], tags: { label: "x", list: [1, 2] }, note: "n" };
   assert.strictEqual(pieces(slide), 5);
   assert.deepStrictEqual([1, 3, 5].map((n) => { const t = trim(slide, n); return [t.list.length, t.tags?.list.length ?? 0, t.note]; }), [[1, 2, "n"], [0, 1, "n"], [0, 0, ""]]);
+});
+
+test("reading an export in parts, as the workers do, gives the same result as in one go", async () => {
+  const { files } = demoExport(Date.UTC(2026, 11, 28)), list = Object.entries(files).map(([path, json]) => Object.assign(new File([JSON.stringify(json)], path.split("/").pop(), { lastModified: 1.7e12 }), { path }));
+  const entries = await openArchive(list), one = await scanArchive(entries), lists = shareOut(entries, 3);
+  assert.equal(lists.length, 3);
+  assert.equal(new Set(lists.flat()).size, lists.flat().length);
+  const many = finishScan(entries, structuredClone(await Promise.all(lists.map((paths) => scanFiles(entries, paths)))));
+  const plain = (a) => ({ ...a, entries: null, threads: [...a.threads].sort((x, y) => x.key.localeCompare(y.key)) });
+  const sorted = (rows) => [...rows].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
+  for (const k of ["likedAccounts", "likedCommentAccounts", "commentedAccounts"]) { one[k] = sorted(one[k]); many[k] = sorted(many[k]); }
+  assert.deepStrictEqual(plain(many), plain(one));
+
+  const whole = await gather(one), parts = finishGather(structuredClone(await Promise.all(shareJobs(one, 3).map((jobs) => gatherPart(one, jobs)))));
+  assert.deepStrictEqual(parts.years, whole.years);
+  for (const y of ["all", ...whole.years]) assert.deepStrictEqual(slides(parts.of.get(y), { data: { ...parts, interests: [...parts.interests].sort() } }), slides(whole.of.get(y), { data: { ...whole, interests: [...whole.interests].sort() } }), String(y));
 });

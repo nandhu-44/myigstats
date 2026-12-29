@@ -33,7 +33,7 @@ function room(ctx, out) {
 
   // Vinyl: quiet hiss with a crackle now and then.
   const vinyl = ctx.createBufferSource(); let pop = 0;
-  vinyl.buffer = noise(7, () => { pop = Math.random() < .00005 ? (Math.random() * 2 - 1) * 1.6 : pop * .86; return pop + (Math.random() * 2 - 1) * .05; });
+  vinyl.buffer = noise(4, () => { pop = Math.random() < .00005 ? (Math.random() * 2 - 1) * 1.6 : pop * .86; return pop + (Math.random() * 2 - 1) * .05; });
   vinyl.loop = true; vinyl.connect(filter("bandpass", 2600, gain(.055, out), .4)); vinyl.start();
   return { keys: duck, duck: duck.gain, lead, kit, bass: filter("lowpass", 420, glue), hiss: noise(1, () => Math.random() * 2 - 1) };
 }
@@ -93,19 +93,19 @@ export { BAR, room };
 
 /** A player: play() fades in, pause() fades out, close() ends it. Must first be played from a click. */
 export function createMusic() {
-  let ctx = null, master, parts, next = 0, i = 0, timer = 0, off = 0;
-  const more = () => { while (next < ctx.currentTime + BAR * 1.2) { bar(ctx, parts, i++, next); next += BAR; } };
+  let ctx = null, master, parts = null, next = 0, i = 0, timer = 0, off = 0, setup = 0;
+  const more = () => { if (!parts) return; while (next < ctx.currentTime + BAR * 1.2) { bar(ctx, parts, i++, next); next += BAR; } };
   const fade = (to, time) => { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(to, ctx.currentTime, time); };
   return {
     play() {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      if (!ctx) { ctx = new Ctx(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); parts = room(ctx, master); next = ctx.currentTime + .1; }
+      if (!ctx) { ctx = new Ctx(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); setup = setTimeout(() => { parts = room(ctx, master); next = ctx.currentTime + .1; more(); }, 350); } // starting it needs the click, but the instruments can wait until the first slide is up
       clearTimeout(off); clearInterval(timer);
       ctx.resume().catch(() => {});
       more(); timer = setInterval(more, 700); fade(.6, .4);
     },
     pause() { if (!ctx) return; fade(0, .12); clearInterval(timer); clearTimeout(off); off = setTimeout(() => ctx.suspend(), 600); },
-    close() { if (!ctx) return; fade(0, .12); clearInterval(timer); clearTimeout(off); const c = ctx; ctx = null; setTimeout(() => c.close(), 600); },
+    close() { if (!ctx) return; fade(0, .12); clearInterval(timer); clearTimeout(off); clearTimeout(setup); const c = ctx; ctx = null; setTimeout(() => c.close(), 600); },
   };
 }

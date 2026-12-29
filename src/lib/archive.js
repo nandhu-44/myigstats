@@ -285,12 +285,31 @@ function note(s, when) {
 
 const isThread = (j) => isObj(j) && Array.isArray(j.messages) && Array.isArray(j.participants);
 
+const jsonsOf = (entries) => [...entries.values()].filter((e) => ext(e.path) === "json");
+
+/** Splits the files into `n` lists of about the same size. Files that are added up together stay together. */
+export function shareOut(entries, n) {
+  const groups = new Map();
+  for (const e of jsonsOf(entries)) {
+    const dir = e.path.slice(0, -base(e.path).length), key = /(^|\/)messages\/.+\//.test(dir) ? dir : e.path.replace(/(_\d+)?\.json$/i, "");
+    let g = groups.get(key);
+    if (!g) groups.set(key, g = { size: 0, paths: [] });
+    g.size += e.size; g.paths.push(e.path);
+  }
+  const lists = Array.from({ length: n }, () => ({ size: 0, paths: [] }));
+  for (const g of [...groups.values()].sort((a, b) => b.size - a.size)) { const l = lists.reduce((a, b) => (b.size < a.size ? b : a)); l.size += g.size; l.paths.push(...g.paths); }
+  return lists.map((l) => l.paths).filter((l) => l.length);
+}
+
 /**
  * Reads every JSON file once and summarizes it. Returns {entries, datasets, threads, profile, me, connections,
  * likedAccounts, likedCommentAccounts, commentedAccounts, self, problems, exportedAt, media, size}. `onProgress(done, total)` is called as it goes.
  */
-export async function scanArchive(entries, onProgress = () => {}) {
-  const jsons = [...entries.values()].filter((e) => ext(e.path) === "json");
+export async function scanArchive(entries, onProgress) { return finishScan(entries, [await scanFiles(entries, jsonsOf(entries).map((e) => e.path), onProgress)]); }
+
+/** The reading half of scanArchive, for some of the files. What it returns can be sent between threads. */
+export async function scanFiles(entries, paths, onProgress = () => {}) {
+  const jsons = paths.map((p) => entries.get(p));
   const datasets = new Map(), threads = new Map(), problems = [];
   const followers = new Map(), following = new Map();
   let hasFollowers = false, hasFollowing = false, done = 0, listDate = null, anyDate = null;
@@ -363,6 +382,18 @@ export async function scanArchive(entries, onProgress = () => {}) {
       if (done % 20 === 0) await new Promise((r) => setTimeout(r));
     }
   }));
+
+  return { datasets, threads, problems, followers, following, hasFollowers, hasFollowing, listDate, anyDate, profile, named };
+}
+
+/** The adding-up half: puts what scanFiles returned back together. */
+export function finishScan(entries, parts) {
+  const order = new Map([...entries.keys()].map((p, i) => [p, i])), first = (x) => Math.min(...x.files.map((p) => order.get(p)));
+  const together = (k) => new Map(parts.flatMap((p) => [...p[k]])), latest = (k) => parts.reduce((a, p) => (p[k] && (!a || p[k] > a) ? p[k] : a), null);
+  const datasets = new Map([...together("datasets")].sort((a, b) => first(a[1]) - first(b[1]))), threads = together("threads"), followers = together("followers"), following = together("following");
+  const problems = parts.flatMap((p) => p.problems), hasFollowers = parts.some((p) => p.hasFollowers), hasFollowing = parts.some((p) => p.hasFollowing), listDate = latest("listDate"), anyDate = latest("anyDate");
+  const profile = Object.fromEntries(["username", "name", "bio", "photo"].map((k) => [k, parts.find((p) => p.profile[k])?.profile[k] ?? null]));
+  const named = Object.fromEntries(["likedAccounts", "likedCommentAccounts", "commentedAccounts"].map((k) => [k, parts.flatMap((p) => p.named[k])]));
 
   const list = [...threads.values()].map((t) => ({ ...t, people: [...t.people].filter(Boolean), files: byNumber(t.files) })).sort((a, b) => (b.to ?? 0) - (a.to ?? 0));
   const me = findMe(list, profile.name);

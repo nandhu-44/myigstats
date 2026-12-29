@@ -2,7 +2,7 @@
 import { AudioBufferSource, BufferTarget, canEncodeAudio, CanvasSource, getFirstEncodableVideoCodec, Mp4OutputFormat, Output } from "mediabunny";
 import { BAR, bar, room } from "./music.js";
 import { FORMATS, slidePainter } from "./wrapped-image.js";
-import { COLS, ROWS, WIPE, wipeAt } from "./wipe.js";
+import { COLS, COVERED, ROWS, WIPE, wipeAt } from "./wipe.js";
 
 const FPS = 30, RATE = 48000, SLIDE = BAR * 1.5, LAST = BAR * 2; // slides change on the beat
 const MOVING = 2.6; // after this many seconds a slide has settled and doesn't need painting again
@@ -46,16 +46,16 @@ export async function makeVideo(slides, { format = "story", music = true, onProg
       const time = f / FPS, i = Math.min(slides.length - 1, Math.floor(time / SLIDE + 1e-6)), k = time - i * SLIDE;
       if (i !== now) { before = slide; before?.draw(); slide = await slidePainter(slides[i], format); now = i; settled = false; }
       if (!settled) {
-        const wiping = before && k < WIPE, inside = before ? k - WIPE * .7 : k;
+        const wiping = before && k < WIPE, inside = before ? k - COVERED : k;
         if (inside > MOVING) { slide.draw(); settled = true; } else slide.draw(Math.max(0, inside));
         if (wiping) {
           c.drawImage(before.canvas, 0, 0);
           const w = width / COLS, h = height / ROWS; c.fillStyle = slide.color;
           for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-            const e = wipeAt(x, y, k), a = w * e + (e === 1 ? 1 : 0), b = h * e + (e === 1 ? 1 : 0);
+            const e = wipeAt(i, x, y, k), a = w * e + (e === 1 ? 1 : 0), b = h * e + (e === 1 ? 1 : 0);
             if (e) { c.beginPath(); c.roundRect(x * w + (w - a) / 2, y * h + (h - b) / 2, a, b, (1 - e) * w * .4); c.fill(); }
           }
-          c.globalAlpha = Math.min(1, Math.max(0, (k / WIPE - .7) / .3)); c.drawImage(slide.canvas, 0, 0); c.globalAlpha = 1;
+          c.globalAlpha = Math.min(1, Math.max(0, (k - COVERED) / (WIPE - COVERED))); c.drawImage(slide.canvas, 0, 0); c.globalAlpha = 1;
         } else c.drawImage(slide.canvas, 0, 0);
       }
       await picture.add(f / FPS, 1 / FPS);

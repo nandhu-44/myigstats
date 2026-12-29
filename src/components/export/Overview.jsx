@@ -1,6 +1,6 @@
 // The first view: totals, activity over time, the people you interact with most, and a directory of the export.
 import { Heart, Images, MessageCircle, MessageSquareText, Play, UserPlus, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import { combine, duration, SECTIONS } from "../../lib/archive.js";
 import { compare } from "../../lib/export-lib.js";
 import { ago, bytes, fmt, fmtDate, fmtDateTime, fmtDayNumber, fmtMonth, plural } from "../../lib/format.js";
@@ -52,12 +52,17 @@ export function Overview({ archive, saved, viewId }) {
     ].filter(([, rows]) => rows.length);
   }, [archive]);
 
+  // The charts come right after, in small steps, so the page can be used at once on a slow phone.
+  const [rest, setRest] = useState(false);
+  useEffect(() => { startTransition(() => setRest(true)); }, []);
+
   const sub = (g) => (g.name === "Messages" ? `${plural(threads.length, "conversation")}` : null);
   return (
     <>
       <MakeWrapped groups={groups} />
       {groups.length > 0 && <section className="stats" aria-label="Totals">{groups.filter((g) => g.name !== "Searches").map((g) => <Stat key={g.name} icon={ICONS[g.name]} label={g.name} value={fmt(g.count)} sub={sub(g)} href={g.href} />)}</section>}
       <Changes saved={saved} viewId={viewId} />
+      {rest && <>
       <Glance archive={archive} groups={groups} />
       <Daily groups={groups} />
       <Activity groups={groups} />
@@ -66,6 +71,7 @@ export function Overview({ archive, saved, viewId }) {
       <Years groups={groups} />
       <Storage archive={archive} />
       <Directory archive={archive} />
+      </>}
       {archive.problems.length > 0 && <Notice warn title={`${plural(archive.problems.length, "file")} couldn't be read`}>The rest of the export is fine. <a href={to("files")}>See which ones</a></Notice>}
     </>
   );

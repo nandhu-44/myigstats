@@ -1,7 +1,7 @@
 // Choosing an export: a ZIP (or several parts), JSON files, or an unzipped folder, by button or by dropping.
 import { Progress } from "@radix-ui/themes";
 import { ChevronRight, FileArchive, Lock, Play, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Preview } from "./Preview.jsx";
 import { fmt } from "../../lib/format.js";
 import { Btn, Notice } from "../ui.jsx";
@@ -27,7 +27,11 @@ export function OpenFile({ saves, onOpen, progress, error, compact }) {
   const zip = useRef(null), folder = useRef(null), help = useRef(null);
   const [over, setOver] = useState(false), [steps, setSteps] = useState(!compact);
   const showSteps = () => { help.current.open = true; help.current.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); help.current.querySelector("summary").focus({ preventScroll: true }); };
-  const pick = (e) => { const files = [...e.target.files]; e.target.value = ""; onOpen(files, files[0]?.name); };
+  const [waiting, setWaiting] = useState(false);
+  // React doesn't pass on a file input's "cancel".
+  useEffect(() => { const stop = () => setWaiting(false), inputs = [zip.current, folder.current]; inputs.forEach((i) => i.addEventListener("cancel", stop)); return () => inputs.forEach((i) => i.removeEventListener("cancel", stop)); }, []);
+  const choose = (input) => () => { setWaiting(true); input.current.click(); };
+  const pick = (e) => { setWaiting(false); const files = [...e.target.files]; e.target.value = ""; onOpen(files, files[0]?.name); };
   async function drop(e) {
     e.preventDefault(); setOver(false);
     const items = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
@@ -53,12 +57,12 @@ export function OpenFile({ saves, onOpen, progress, error, compact }) {
           ) : (
             <>
               <strong>Drop your export here</strong>
-              <span className="muted small">The ZIP from Instagram, any size. If it came in parts, add them together. <button type="button" className="as-link" onClick={() => folder.current.click()}>An unzipped folder</button> works too.</span>
+              <span className="muted small">The ZIP from Instagram, any size. If it came in parts, add them together. <button type="button" className="as-link" onClick={choose(folder)}>An unzipped folder</button> works too.</span>
               <div className="actions">
-                <Btn kind="primary" size="3" onClick={() => zip.current.click()}><Upload size={16} aria-hidden="true" />Choose files</Btn>
+                <Btn kind="primary" size="3" onClick={choose(zip)}><Upload size={16} aria-hidden="true" />Choose files</Btn>
                 <Btn size="3" href="/demo"><Play size={16} aria-hidden="true" />Try the demo</Btn>
               </div>
-              <p className="sample">No export yet? <button type="button" onClick={showSteps}>See how to get one</button></p>
+              {waiting ? <p className="sample" role="status">Your device is handing over the file. A big one can take a minute.</p> : <p className="sample">No export yet? <button type="button" onClick={showSteps}>See how to get one</button></p>}
             </>
           )}
           <input ref={zip} type="file" accept=".zip,.json,application/zip,application/json" multiple hidden onChange={pick} data-testid="files" />

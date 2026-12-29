@@ -43,18 +43,28 @@ export async function slidePainter(slide, format = "story") {
   /** The first number in a text on its way up. Years, which have four digits and no comma, and small numbers just appear. */
   const counted = (text, wait) => { const e = at(wait, 1.1); return e === 1 ? text : String(text).replace(/\d[\d,]*/, (x) => { const n = Number(x.replace(/,/g, "")); return n < 20 || /^\d{4}$/.test(x) ? x : x.includes(",") ? Math.round(n * e).toLocaleString("en-US") : String(Math.round(n * e)); }); };
 
-  let size = 0;
-  const font = (px, weight = 500) => { size = px; c.font = `${weight} ${px}px ${FONT}`; };
+  // Measuring text is the slow part, and the same texts come back for every frame of a video. `dry` measures without drawing.
+  let size = 0, style = "", dry = false;
+  const known = new Map(), once = (key, make) => { let v = known.get(key); if (v === undefined) known.set(key, v = make()); return v; };
+  const measure = (text) => once(`${style}|${c.letterSpacing}|${text}`, () => c.measureText(text).width);
+  const font = (px, weight = 500) => { size = px; style = `${weight} ${px}`; c.font = `${weight} ${px}px ${FONT}`; };
   // Hidden names are blocks (see hideName), drawn as a blurred bar as wide as three letters are tall.
-  const parts = (text) => String(text).split(new RegExp(`(${HIDDEN})`)).filter(Boolean), wide = (text) => parts(text).reduce((w, p) => w + (p === HIDDEN ? size * 3 : c.measureText(p).width), 0);
+  const parts = (text) => String(text).split(new RegExp(`(${HIDDEN})`)).filter(Boolean), wide = (text) => parts(text).reduce((w, p) => w + (p === HIDDEN ? size * 3 : measure(p)), 0);
+  // Blurring is slow, so each bar is blurred once and then copied.
+  const blurred = (size, color) => once(`bar|${size}|${color}`, () => {
+    const b = Object.assign(document.createElement("canvas"), { width: Math.ceil(size * 3.8 * f.scale), height: Math.ceil(size * 1.8 * f.scale) }), d = b.getContext("2d");
+    d.scale(b.width / (size * 3.8), b.height / (size * 1.8)); d.fillStyle = color; if ("filter" in d) d.filter = `blur(${size * .09 * f.scale}px)`;
+    d.beginPath(); d.roundRect(size * .48, size * .5, size * 2.84, size * .74, size * .2); d.fill();
+    return b;
+  });
   const put = (text, x, y) => {
     for (const p of parts(text)) {
-      if (p !== HIDDEN) { c.fillText(p, x, y); x += c.measureText(p).width; continue; }
-      c.save(); c.globalAlpha *= .6; if ("filter" in c) c.filter = `blur(${size * .09 * f.scale}px)`;
-      box(x + size * .08, y - size * .7, size * 2.84, size * .74, size * .2); c.restore(); x += size * 3;
+      if (p !== HIDDEN) { if (!dry) c.fillText(p, x, y); x += measure(p); continue; }
+      if (!dry) { const b = blurred(size, c.fillStyle), alpha = c.globalAlpha; c.globalAlpha = alpha * .6; c.drawImage(b, x - size * .4, y - size * 1.2, size * 3.8, size * 1.8); c.globalAlpha = alpha; }
+      x += size * 3;
     }
   };
-  const box = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  const box = (x, y, w, h, r) => { if (dry) return; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
   const wrap = (text, max = room) => {
     const lines = [];
     let line = "";
@@ -63,7 +73,8 @@ export async function slidePainter(slide, format = "story") {
   };
   const cut = (text, max) => { if (wide(text) <= max) return text; let s = [...String(text)]; while (s.length && wide(`${s.join("")}…`) > max) s = s.slice(0, -1); return `${s.join("")}…`; };
   const write = (text, y, px, weight, color, lead) => { font(px, weight); c.fillStyle = color; for (const l of wrap(text)) { y += px * lead; put(l, PAD, y - px * (lead - 1) * .6); } return y; };
-  const fit = (text, px, weight, lines, width) => { for (font(px, weight); px > 26 && (wrap(text, width).length > lines || wrap(text, width).some((l) => wide(l) > width)); font(px -= 4, weight)); return px; };
+  const fit = (text, from, weight, lines, width) => { const px = once(`fit|${from}|${weight}|${lines}|${width}|${c.letterSpacing}|${text}`, () => fitted(text, from, weight, lines, width)); font(px, weight); return px; };
+  const fitted = (text, px, weight, lines, width) => { for (font(px, weight); px > 26 && (wrap(text, width).length > lines || wrap(text, width).some((l) => wide(l) > width)); font(px -= 4, weight)); return px; };
   const cell = (x, y, s, e) => { const w = s * e, d = (s - w) / 2; box(x + d, y + d, w, w, w * .22); };
   const badge = (pixels, x, y, px) => { const s = px / 8; pixels.forEach((v, i) => { const e = at(.1 + (i % 8 + Math.floor(i / 8)) * .04, .3); if (v && e) { c.fillStyle = t.cells[v]; cell(x + (i % 8) * s, y + Math.floor(i / 8) * s, s * .9, e); } }); };
 
@@ -131,10 +142,12 @@ export async function slidePainter(slide, format = "story") {
   }
 
   const paint = (n, down) => { c.fillStyle = t.bg; c.fillRect(0, 0, W, H); return body(trim(slide, n), write(slide.title, top, 56, 650, t.soft, 1.2) + 14 + down); };
+  dry = true;
   let less = 0, end = paint(0, 0);
   while (end > limit && less < pieces(slide)) end = paint(++less, 0);
   // Whatever room is left goes around the middle, so short slides don't hang from the top.
   const down = Math.max(0, (limit - end) / 2);
+  dry = false;
   function draw(seconds = Infinity) {
     k = seconds; paint(less, down);
     font(34, 700); c.fillStyle = t.fg; c.fillText("My IG Stats", PAD, floor);
@@ -144,7 +157,32 @@ export async function slidePainter(slide, format = "story") {
   return { canvas, draw, color: t.bg };
 }
 
-export async function drawSlide(slide, format) {
-  const { canvas } = await slidePainter(slide, format);
-  return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("The picture couldn't be made."))), "image/png"));
+const picture = (canvas) => new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("The picture couldn't be made."))), "image/png"));
+const made = new WeakMap(); // slide -> {format: {promise, run}}
+const waiting = [];
+let busy = false;
+async function next() {
+  if (busy) return;
+  busy = true;
+  while (waiting.length) { await new Promise((ok) => setTimeout(ok)); await waiting.shift()?.(); }
+  busy = false;
+}
+
+/**
+ * A slide as a PNG. Each is made once, one at a time so the page stays smooth; asking again gives the same one. The
+ * latest one asked for goes first, unless it can wait (`later`), as the small previews can.
+ */
+export function drawSlide(slide, format = "story", { later = false } = {}) {
+  let mine = made.get(slide);
+  if (!mine) made.set(slide, mine = {});
+  let job = mine[format];
+  if (!job) {
+    job = mine[format] = {};
+    job.promise = new Promise((ok, no) => { job.run = () => slidePainter(slide, format).then(({ canvas }) => picture(canvas)).then(ok, (e) => { delete mine[format]; no(e); }); });
+    waiting.push(job.run);
+  }
+  const at = waiting.indexOf(job.run);
+  if (!later && at > 0) waiting.unshift(...waiting.splice(at, 1));
+  next();
+  return job.promise;
 }
