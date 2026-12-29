@@ -12,8 +12,8 @@ import "../styles/global.css";
 import { Moon, Sun } from "lucide-react";
 import { SAVES } from "../lib/saves.js";
 
-interface Props { title?: string; description: string; hidden?: boolean; markdown?: boolean }
-const { title, description, hidden, markdown } = Astro.props;
+interface Props { title?: string; shareTitle?: string; description: string; hidden?: boolean; markdown?: boolean }
+const { title, shareTitle = title, description, hidden, markdown } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const url = new URL(path, Astro.site), image = new URL("/og.png", Astro.site), name = "My IG Stats";
 const alt = "My IG Stats: two overlapping story cards, one blue and one rose";
@@ -37,7 +37,7 @@ const alt = "My IG Stats: two overlapping story cards, one blue and one rose";
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content={name}>
-    <meta property="og:title" content={title || name}>
+    <meta property="og:title" content={shareTitle || name}>
     <meta property="og:description" content={description}>
     <meta property="og:url" content={url}>
     <meta property="og:image" content={image}>
@@ -45,7 +45,7 @@ const alt = "My IG Stats: two overlapping story cards, one blue and one rose";
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content={alt}>
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content={title || name}>
+    <meta name="twitter:title" content={shareTitle || name}>
     <meta name="twitter:description" content={description}>
     <meta name="twitter:image" content={image}>
     <meta name="twitter:image:alt" content={alt}>
