@@ -1,24 +1,11 @@
 // The site's controls, on top of Radix Themes, so every page uses the same sizes, colors and behavior.
-import { AlertDialog, Button, Callout, DropdownMenu, Flex, IconButton, SegmentedControl, Select, TextField, Theme } from "@radix-ui/themes";
-import { Download, Info, Search as SearchIcon, TriangleAlert } from "lucide-react";
+import { AlertDialog, Button, DropdownMenu, Flex, Select, TextField } from "@radix-ui/themes";
+import { Download, Search as SearchIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { highlight } from "../lib/search.js";
+import { Btn, Choice } from "./basics.jsx";
 
-/** Wraps each React root. Light or dark comes from the class on <html> (see Base.astro). */
-export const SiteTheme = ({ children }) => (
-  <Theme accentColor="gray" grayColor="gray" radius="large" panelBackground="solid" hasBackground={false} appearance="inherit">{children}</Theme>
-);
-
-const KINDS = {
-  default: { variant: "surface", color: "gray", highContrast: true }, primary: { variant: "solid", color: "ruby" },
-  quiet: { variant: "ghost", color: "gray" }, danger: { variant: "outline", color: "red" },
-};
-/** A button, or a link that looks like one when it has an `href`. */
-export function Btn({ kind = "default", icon = false, size = "2", href, children, ...props }) {
-  const Tag = icon ? IconButton : Button;
-  const look = { ...KINDS[kind], size };
-  return href ? <Tag asChild {...look}><a href={href} {...props}>{children}</a></Tag> : <Tag type="button" {...look} {...props}>{children}</Tag>;
-}
+export * from "./basics.jsx";
 
 /** Asks before doing something that can't be undone. `children` is the button that opens it. */
 export function Confirm({ title, action, text, onConfirm, children }) {
@@ -49,15 +36,8 @@ export function Picker({ label, value, options, onChange, placeholder, size = "2
 
 /** Pick one of a few views. More than four become a dropdown, which fits any screen. */
 export function Segmented({ label, value, options, onChange }) {
-  const pick = (v) => onChange(options.find(([x]) => String(x) === v)[0]);
-  if (options.length > 4) return <Picker label={label} value={String(value)} options={options} onChange={pick} />;
-  return (
-    <div className="seg-wrap">
-      <SegmentedControl.Root aria-label={label} value={String(value)} onValueChange={pick}>
-        {options.map(([v, text]) => <SegmentedControl.Item key={v} value={String(v)}>{text}</SegmentedControl.Item>)}
-      </SegmentedControl.Root>
-    </div>
-  );
+  const Kind = options.length > 4 ? Picker : Choice;
+  return <Kind label={label} value={String(value)} options={options} onChange={(v) => onChange(options.find(([x]) => String(x) === v)[0])} />;
 }
 
 export function Search({ label, value, onChange, size = "2" }) {
@@ -65,26 +45,6 @@ export function Search({ label, value, onChange, size = "2" }) {
     <TextField.Root className="search" type="search" size={size} placeholder={label} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
       <TextField.Slot><SearchIcon size={16} aria-hidden="true" /></TextField.Slot>
     </TextField.Root>
-  );
-}
-
-export function Stat({ icon: Icon, label, value, sub, subTone = "flat", valueTone = "", href }) {
-  const Tag = href ? "a" : "div";
-  return (
-    <Tag className="stat" href={href}>
-      <div className="label">{Icon && <Icon aria-hidden="true" />}{label}</div>
-      <div className={`value ${valueTone}`}>{value}</div>
-      {sub && <div className={`sub ${subTone}`}>{sub}</div>}
-    </Tag>
-  );
-}
-
-export function Notice({ warn, icon: Icon = warn ? TriangleAlert : Info, title, children }) {
-  return (
-    <Callout.Root className="notice" color={warn ? "amber" : "gray"} highContrast={!warn} role={warn ? "alert" : "status"}>
-      <Callout.Icon><Icon size={17} aria-hidden="true" /></Callout.Icon>
-      <div className="notice-text">{title && <strong>{title}</strong>}<div>{children}</div></div>
-    </Callout.Root>
   );
 }
 

@@ -7,7 +7,8 @@ import { savedDate } from "../../lib/saved.js";
 import { archetype, givenText, slides, supportText } from "../../lib/wrapped.js";
 import { Btn, Panel } from "../ui.jsx";
 import { to } from "./route.js";
-import { Player, Slide } from "./Story.jsx";
+import { Slide } from "./Slide.jsx";
+import { Player } from "./Story.jsx";
 
 // Reading everything takes a moment, so it's done once for each export.
 const done = new WeakMap();

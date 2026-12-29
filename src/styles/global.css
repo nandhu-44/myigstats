@@ -3,8 +3,11 @@
  * from plum to peach as they grow. Signal Cobalt is the second color. Red is only for deleting. Amber is for warnings. */
 
 /* ------------------------------------------------------------------ tokens */
+/* Arial, stretched to take up the same room as the real font, so nothing jumps when that arrives. */
+@font-face { font-family: "Schibsted Stand-in"; font-weight: 400 599; src: local("Arial"), local("Liberation Sans"), local("Helvetica"); size-adjust: 104.7%; ascent-override: 93.6%; descent-override: 24.8%; line-gap-override: 0%; }
+@font-face { font-family: "Schibsted Stand-in"; font-weight: 600 900; src: local("Arial Bold"), local("Liberation Sans Bold"), local("Helvetica Bold"); size-adjust: 102%; ascent-override: 96.1%; descent-override: 25.5%; line-gap-override: 0%; }
 .radix-themes {
-  --default-font-family: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --default-font-family: "Schibsted Grotesk Variable", "Schibsted Stand-in", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --sans: var(--default-font-family);
   --bg: #fafafa; --raised: #ffffff; --fg: #171717; --muted: #636363; --line: #e5e5e5; --surface: #f0f0f0;
   --grid: #ececec; --track: #ebebeb; --accent: var(--fg); --warn: #8f4a00; --warn-soft: #fff3dc;

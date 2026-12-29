@@ -1,6 +1,13 @@
 ---
 import "@fontsource-variable/schibsted-grotesk";
-import "@radix-ui/themes/styles.css";
+import font from "@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url";
+import "@radix-ui/themes/tokens/base.css";
+import "@radix-ui/themes/tokens/colors/gray.css";
+import "@radix-ui/themes/tokens/colors/ruby.css";
+import "@radix-ui/themes/tokens/colors/red.css";
+import "@radix-ui/themes/tokens/colors/amber.css";
+import "@radix-ui/themes/components.css";
+import "@radix-ui/themes/utilities.css";
 import "../styles/global.css";
 import { Moon, Sun } from "lucide-react";
 import { SAVES } from "../lib/saves.js";
@@ -19,6 +26,7 @@ const alt = "My IG Stats: two overlapping story cards, one blue and one rose";
     <title>{title ? `${title} | ${name}` : name}</title>
     <meta name="description" content={description}>
     {hidden ? <meta name="robots" content="noindex"> : <link rel="canonical" href={url}>}
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin>
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta name="theme-color" content="#0a0a0a">
@@ -53,7 +61,7 @@ const alt = "My IG Stats: two overlapping story cards, one blue and one rose";
   <body class="radix-themes" data-accent-color="gray" data-gray-color="gray" data-panel-background="solid" data-radius="large" data-scaling="100%" data-has-background="false" data-analytics={process.env.VERCEL ? "on" : undefined}>
     <header class="topbar">
       <div>
-        <a class="logo" href="/"><img src="/logo.png" alt="" width="32" height="32">My IG Stats</a>
+        <a class="logo" href="/"><img src="/logo.webp" alt="" width="32" height="32">My IG Stats</a>
         <nav aria-label="More">
           <a class="credit" href="https://www.instagram.com/_nandhu_kn/" target="_blank" rel="noopener noreferrer" aria-label="Follow @_nandhu_kn on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="2.2" aria-hidden="true"><defs><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3"><stop stop-color="#feda75" /><stop offset=".25" stop-color="#fa7e1e" /><stop offset=".55" stop-color="#d62976" /><stop offset=".8" stop-color="#962fbf" /><stop offset="1" stop-color="#4f5bd5" /></linearGradient></defs><rect x="3" y="3" width="18" height="18" rx="5.5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.2" cy="6.8" r="1.3" fill="#962fbf" stroke="none" /></svg><span>_nandhu_kn</span></a>
           <button id="theme" type="button" aria-label="Switch between light and dark"><Sun size={18} /><Moon size={18} /></button>

@@ -4,7 +4,7 @@ import { ChevronRight, FileArchive, Lock, Play, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Preview } from "./Preview.jsx";
 import { fmt } from "../../lib/format.js";
-import { Btn, Notice } from "../ui.jsx";
+import { Btn, Notice } from "../basics.jsx";
 
 /** Every file in a dropped folder, with its path. */
 async function walk(entry, out) {
@@ -23,14 +23,14 @@ async function walk(entry, out) {
   return out;
 }
 
-export function OpenFile({ saves, onOpen, progress, error, compact }) {
+export function OpenFile({ saves, onChoose = () => {}, onOpen, progress, error, compact }) {
   const zip = useRef(null), folder = useRef(null), help = useRef(null);
   const [over, setOver] = useState(false), [steps, setSteps] = useState(!compact);
   const showSteps = () => { help.current.open = true; help.current.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); help.current.querySelector("summary").focus({ preventScroll: true }); };
   const [waiting, setWaiting] = useState(false);
   // React doesn't pass on a file input's "cancel".
   useEffect(() => { const stop = () => setWaiting(false), inputs = [zip.current, folder.current]; inputs.forEach((i) => i.addEventListener("cancel", stop)); return () => inputs.forEach((i) => i.removeEventListener("cancel", stop)); }, []);
-  const choose = (input) => () => { setWaiting(true); input.current.click(); };
+  const choose = (input) => () => { onChoose(); setWaiting(true); input.current.click(); };
   const pick = (e) => { setWaiting(false); const files = [...e.target.files]; e.target.value = ""; onOpen(files, files[0]?.name); };
   async function drop(e) {
     e.preventDefault(); setOver(false);
@@ -46,7 +46,7 @@ export function OpenFile({ saves, onOpen, progress, error, compact }) {
       <section className="open">
         <h1>Open your Instagram export</h1>
         <p className="lead">Get your Wrapped, see who unfollowed you, and look through everything Instagram has kept.</p>
-        <div className={`drop${over ? " over" : ""}`} aria-busy={!!progress} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+        <div className={`drop${over ? " over" : ""}`} aria-busy={!!progress} onDragOver={(e) => { e.preventDefault(); if (!over) onChoose(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
           <span className="drop-icon"><FileArchive aria-hidden="true" /></span>
           {progress ? (
             <div role="status">

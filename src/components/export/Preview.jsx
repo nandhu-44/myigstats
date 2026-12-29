@@ -1,9 +1,9 @@
 // What the site shows, in miniature, for people who don't have an export yet. Each view links to that part of the demo.
 import { useMemo, useState } from "react";
 import { shades } from "../../lib/shades.js";
-import { Btn, Segmented } from "../ui.jsx";
+import { Btn, Choice } from "../basics.jsx";
 import { to } from "./route.js";
-import { Slide } from "./Story.jsx";
+import { Slide } from "./Slide.jsx";
 
 const wave = (n, f) => Array.from({ length: n }, (_, i) => Math.max(0, Math.round(f(i) + ((i * 7919) % 13) - 4)));
 const SLIDES = [
@@ -33,7 +33,7 @@ export function Preview() {
   const [view, setView] = useState("wrapped"), [, text, action, hash] = VIEWS[view];
   return (
     <section className="pv" aria-labelledby="pv">
-      <div className="pv-head"><h2 id="pv">What you'll get</h2><Segmented label="Preview" value={view} onChange={setView} options={Object.entries(VIEWS).map(([k, [name]]) => [k, name])} /></div>
+      <div className="pv-head"><h2 id="pv">What you'll get</h2><Choice label="Preview" value={view} onChange={setView} options={Object.entries(VIEWS).map(([k, [name]]) => [k, name])} /></div>
       <div className="pv-stage" aria-hidden="true"><Views view={view} /></div>
       <div className="pv-foot"><p>{text}</p><Btn href={`/demo${hash}`}>{action}</Btn></div>
     </section>

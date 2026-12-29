@@ -1,7 +1,10 @@
 // Wrapped: what each year (and all of them together) added up to. gather() reads the export once and sorts everything
 // into years; slides() turns one of them into the story that's played and shared.
 import { accountOf, dayOf, headline, isPlaceholder, loadDataset, loadThread, monthOf } from "./archive.js";
+import { HIDDEN } from "./slide.js";
 import { compact, fmt, fmtDayNumber, fmtMonth, plural } from "./format.js";
+
+export { HIDDEN, pieces, trim } from "./slide.js";
 
 const LAUNCH = 2010;
 const bump = (map, k, n = 1) => map.set(k, (map.get(k) || 0) + n);
@@ -219,7 +222,6 @@ export const supportText = (p) => join(some([[p.received, "message"], [p.reactio
  * A hidden name. The real one is dropped here, before anything is drawn, and always replaced by the same six blocks,
  * so neither the picture nor its length gives anything away. The blocks are drawn as a blur.
  */
-export const HIDDEN = "██████";
 export const hideName = (name) => (name.startsWith("@") ? `@${HIDDEN}` : HIDDEN);
 
 function age(since, now) {
@@ -306,11 +308,3 @@ export function slides(s, { before, data = {}, social = null, hide = false, now 
   }
   return out;
 }
-
-/** The same slide with `n` pieces fewer, for when it doesn't fit: rows go first, then tags, then the note. */
-export function trim(slide, n) {
-  if (!n) return slide;
-  const rows = slide.list?.length || 0, tags = slide.tags?.list.length || 0;
-  return { ...slide, list: slide.list?.slice(0, Math.max(0, rows - n)), tags: slide.tags && n - rows < tags ? { ...slide.tags, list: slide.tags.list.slice(0, tags - Math.max(0, n - rows)) } : null, note: n > rows + tags ? "" : slide.note };
-}
-export const pieces = (slide) => (slide.list?.length || 0) + (slide.tags?.list.length || 0) + (slide.note ? 1 : 0);

@@ -1,6 +1,6 @@
 // Conversations: a searchable list, and the messages in the chosen one.
 import { Avatar } from "@radix-ui/themes";
-import { ArrowLeft, Clock, FileText, MessagesSquare, Mic, Phone, Users } from "lucide-react";
+import { ArrowLeft, FileText, MessagesSquare, Mic, Phone, Users } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { combine, duration, kindOf, loadThread, messageRecord, monthOf, pretty, threadDetails } from "../../lib/archive.js";
 import { mediaEntries, recordsCsv, saveCsv, saveText, saveZip, threadText } from "../../lib/download.js";

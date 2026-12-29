@@ -1,7 +1,9 @@
 // Draws one Wrapped slide as a picture, in the sizes Instagram and WhatsApp use. The same slides, in the same order
 // from top to bottom, as Slide in Wrapped.jsx.
 import { shades } from "./shades.js";
-import { HIDDEN, pieces, trim } from "./wrapped.js";
+import { HIDDEN, MARK, pieces, trim } from "./slide.js";
+
+export { MARK };
 
 const RAMP = ["#1c1c1c", "#9d174d", "#e11d48", "#f43f5e", "#fdba74"];
 export const TONES = {
@@ -22,8 +24,6 @@ export const FORMATS = {
 };
 const PAD = 96, FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
 
-/** In the middle of every slide, between the headline and the rest, so it stays in any crop. */
-export const MARK = "My IG Stats by @_nandhu_kn";
 const SITE = "myigstats.vercel.app";
 
 const ease = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
