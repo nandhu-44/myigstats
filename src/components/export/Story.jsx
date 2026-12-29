@@ -240,10 +240,10 @@ function Video({ story, year, format, music, setMusic }) {
   const busy = part !== null, send = async () => { try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") setError("That didn't work in this browser. The video is in your downloads."); } };
   return (
     <div className="ws-video">
-      <div className="ws-row"><span><b>Export as video</b></span><label className="ws-hide"><input type="checkbox" checked={music} disabled={busy} onChange={(e) => setMusic(e.target.checked)} />Music</label></div>
       <div className="ws-acts">
         {busy ? <><span className="ws-part" role="progressbar" aria-label="Making the video" aria-valuenow={Math.round(part * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${part})` }} /><span>{part ? `Making video, ${Math.round(part * 100)}%` : "Preparing…"}</span></span><button type="button" onClick={() => job.current?.abort() || setPart(null)}>Cancel</button></>
-          : <><button type="button" onClick={() => (file ? save(file, file.name) : make())}><Clapperboard size={17} aria-hidden="true" />{file ? "Download again" : "Download video"}</button>{file && canShare([file]) && <button type="button" onClick={send}><Share2 size={17} aria-hidden="true" />Send video</button>}</>}
+          : <><button type="button" onClick={() => (file ? save(file, file.name) : make())}><Clapperboard size={17} aria-hidden="true" />{file ? "Download video" : "Export as video"}</button>{file && canShare([file]) && <button type="button" onClick={send}><Share2 size={17} aria-hidden="true" />Send video</button>}</>}
+        {!busy && <label className="ws-hide"><input type="checkbox" checked={music} onChange={(e) => setMusic(e.target.checked)} />Music</label>}
       </div>
       {error && <p role="alert">{error}</p>}
     </div>

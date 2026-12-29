@@ -18,7 +18,7 @@ export const TONES = {
  * everything a little, so the shorter pictures still hold a whole slide.
  */
 export const FORMATS = {
-  story: { name: "Story", hint: "Instagram and Facebook stories, WhatsApp status", width: 1080, height: 1920, scale: 1, top: 270, bottom: 300 },
+  story: { name: "Story", hint: "stories and WhatsApp status", width: 1080, height: 1920, scale: 1, top: 270, bottom: 300 },
   post: { name: "Post", hint: "Instagram posts and carousels", width: 1080, height: 1350, scale: .84, top: 90, bottom: 90 },
   square: { name: "Square", hint: "WhatsApp chats, profile grids, X", width: 1080, height: 1080, scale: .7, top: 80, bottom: 80 },
 };
