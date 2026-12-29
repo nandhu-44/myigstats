@@ -2,7 +2,7 @@
 import assert from "node:assert";
 import { crc32, deflateRawSync } from "node:zlib";
 import { test } from "node:test";
-import { accountOf, combine, duration, fixAll, fixText, headline, loadAccount, loadDataset, loadMonth, loadThread, finishScan, normalizePath, openArchive, scanArchive, scanFiles, shareOut, sectionOf, threadDetails, toRecords, toSeconds } from "../src/lib/archive.js";
+import { accountOf, combine, duration, fixAll, fixText, headline, loadAccount, loadDataset, loadMonth, loadThread, finishScan, normalizePath, openArchive, scanArchive, scanFiles, shareOut, sectionOf, threadDetails, toRecords, toSeconds, walk } from "../src/lib/archive.js";
 import { analyze, compare, parseConnections, sameLists, usernameFromHref } from "../src/lib/export-lib.js";
 import { createHandlers } from "../api/visit.mjs";
 import { pageOnly } from "../src/lib/analytics.js";
@@ -12,7 +12,7 @@ import { shades } from "../src/lib/shades.js";
 import { facets, highlight, monthsIn, narrow, searchAll, terms } from "../src/lib/search.js";
 import { audience, fame, personFilters, readWiki, sortPeople } from "../src/lib/accounts.js";
 import { cell, recordsCsv, threadText } from "../src/lib/download.js";
-import { listZip, makeZip } from "../src/lib/zip.js";
+import { listZip, makeZip, safePath } from "../src/lib/zip.js";
 
 const file = (name, data) => new File([data], name);
 const scan = async (...files) => scanArchive(await openArchive(files));
@@ -455,4 +455,81 @@ test("reading an export in parts, as the workers do, gives the same result as in
   const whole = await gather(one), parts = finishGather(structuredClone(await Promise.all(shareJobs(one, 3).map((jobs) => gatherPart(one, jobs)))));
   assert.deepStrictEqual(parts.years, whole.years);
   for (const y of ["all", ...whole.years]) assert.deepStrictEqual(slides(parts.of.get(y), { data: { ...parts, interests: [...parts.interests].sort() } }), slides(whole.of.get(y), { data: { ...whole, interests: [...whole.interests].sort() } }), String(y));
+});
+
+test("paths can't lead outside the folder they're unpacked to", async () => {
+  for (const [bad, good] of [
+    ["../../etc/passwd", "etc/passwd"], ["/etc/passwd", "etc/passwd"], ["..\\..\\Windows\\a.json", "Windows/a.json"],
+    ["C:\\Users\\a.json", "Users/a.json"], ["../C:/a.json", "a.json"], ["C:C:evil.json", "evil.json"], ["a/./b/../c.json", "a/b/c.json"],
+    [".\0./a.json", "a.json"], [".. /a\x1f\n.json", "a.json"], ["me/../../media/posts/1.jpg", "media/posts/1.jpg"], ["../..", ""],
+  ]) assert.strictEqual(normalizePath(bad), good, JSON.stringify(bad));
+  // Ordinary names are left alone.
+  for (const fine of ["media/posts/202401/été 🌻.jpg", "media/..hidden/a...b.jpg", "messages/inbox/a b_12/message_1.json"]) assert.strictEqual(safePath(fine), fine);
+  const raw = async () => ({ data: new Blob(["x"]), method: 0, crc: crc32("x"), size: 1 });
+  const packed = await listZip(await makeZip(["../../x.txt", "C:\\y.txt", "..", "ok/z.txt"].map((path) => ({ path, raw }))));
+  assert.deepStrictEqual(packed.map((f) => f.name), ["x.txt", "y.txt", "file", "ok/z.txt"]);
+  const opened = await openArchive([file("crafted.zip", zip({ "../../connections/a.json": "[]", "..": "[]" }))]);
+  assert.deepStrictEqual([...opened.keys()], ["connections/a.json"]);
+});
+
+test("a ZIP with impossible numbers in it is refused, not read", async () => {
+  const good = zip({ "a.json": "[]" }), end = good.length - 22;
+  const broken = (edit) => { const b = Buffer.from(good); edit(b); return listZip(new Blob([b])); };
+  assert.strictEqual((await broken(() => {})).length, 1);
+  for (const [what, edit] of Object.entries({
+    "list past the end": (b) => b.writeUInt32LE(good.length, end + 16),
+    "list too long": (b) => b.writeUInt32LE(0x7fffffff, end + 12),
+    "more files than fit": (b) => b.writeUInt16LE(60000, end + 10),
+    "name past the end": (b) => b.writeUInt16LE(0xffff, b.readUInt32LE(end + 16) + 28),
+  })) await assert.rejects(broken(edit), /looks damaged/, what);
+  // A file that says its size is in the ZIP64 field, which is too short to hold one, or leaves no room for the second.
+  for (const [length, both] of [[4, false], [8, true]]) {
+    const cd = Buffer.alloc(46 + 1 + 4 + length); cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(1, 28); cd.writeUInt16LE(4 + length, 30);
+    cd.writeUInt32LE(0xffffffff, 24); if (both) cd.writeUInt32LE(0xffffffff, 20);
+    cd.write("a", 46); cd.writeUInt16LE(1, 47); cd.writeUInt16LE(length, 49);
+    const eocd = Buffer.alloc(22); eocd.writeUInt32LE(0x06054b50, 0); eocd.writeUInt16LE(1, 10); eocd.writeUInt32LE(cd.length, 12);
+    await assert.rejects(listZip(new Blob([cd, eocd])), /looks damaged/);
+  }
+  // The same in a ZIP64 one. It's refused before anything that size is read.
+  const v = Buffer.alloc(56 + 20 + 22); v.writeUInt32LE(0x06064b50, 0); v.writeBigUInt64LE(10n ** 15n, 32); v.writeBigUInt64LE(10n ** 17n, 40);
+  v.writeUInt32LE(0x07064b50, 56); v.writeUInt32LE(0x06054b50, 76); v.fill(0xff, 86, 96);
+  await assert.rejects(listZip(new Blob([v])), /looks damaged/);
+});
+
+test("data nested thousands deep doesn't run out of stack", async () => {
+  const nest = (n, inner) => { let v = inner; for (let i = 0; i < n; i++) v = i % 2 ? [v] : { deeper: v }; return v; };
+  const found = (n) => { const rec = { title: "", fields: [], media: [] }; walk(nest(n, "here"), "", rec); return rec.fields.map((f) => f.value); };
+  assert.deepStrictEqual([found(10), found(64), found(65), found(50000)], [["here"], ["here"], [], []]);
+  assert.strictEqual(JSON.stringify(fixAll(nest(50000, "here"))).match(/[^{}\[\]":,]*…/g).length, 1);
+  const text = '{"a":'.repeat(20000) + "1" + "}".repeat(20000);
+  const a = await scan(file("your_instagram_activity.zip", zip({ "your_instagram_activity/likes/liked_posts.json": text, "connections/followers_and_following/followers_1.json": FOLLOWERS })));
+  assert.strictEqual(a.connections.followers.length, 3);
+});
+
+test("people lookup: only real entries and https links are kept", () => {
+  const row = (o) => Object.fromEntries(Object.entries({ u: "nasa", item: "http://www.wikidata.org/entity/Q23548", links: "9", ...o }).filter(([, v]) => v !== null).map(([k, value]) => [k, { value }]));
+  assert.strictEqual(readWiki([row({ article: "https://en.wikipedia.org/wiki/NASA" })]).nasa.url, "https://en.wikipedia.org/wiki/NASA");
+  for (const article of ["javascript:alert(1)", "http://example.com/", "data:text/html,x", " https://x.example", null]) assert.strictEqual(readWiki([row({ article })]).nasa.url, "https://www.wikidata.org/wiki/Q23548");
+  for (const item of ["http://www.wikidata.org/entity/Q1?x", "http://www.wikidata.org/entity/javascript:1", "Q", null]) assert.deepStrictEqual(readWiki([row({ item })]), {});
+});
+
+test("saving usernames: other sites, big requests and made-up addresses", async () => {
+  const log = [], random = Math.random, h = createHandlers(async (text, params) => { log.push([text, params]); return /insert into igfs_visit_rate/.test(text) ? [{ hits: 99 }] : []; });
+  const id = "0f8fad5b-d9cb-469f-a165-70867728950e", ask = (headers, body = JSON.stringify({ username: "me", id })) => h.POST(new Request("https://x.app/api/visit", { method: "POST", headers: { origin: "https://x.app", ...headers }, body, duplex: "half" }));
+  const status = async (...a) => (await ask(...a)).status;
+  for (const site of ["cross-site", "same-site", "none"]) assert.strictEqual(await status({ "sec-fetch-site": site }), 403);
+  assert.strictEqual(await status({}, JSON.stringify({ username: "me", id, x: "x".repeat(1100) })), 413);
+  // The same without a length up front.
+  let sent = 0;
+  const endless = new ReadableStream({ pull(c) { sent++; c.enqueue(new Uint8Array(400).fill(32)); } });
+  assert.strictEqual(await status({}, endless), 413);
+  assert.ok(sent < 10 && log.length === 0); // and the database was never asked
+  const key = async (headers) => { log.length = 0; await ask(headers); return log.find(([t]) => /insert into igfs_visit_rate/.test(t))[1][0]; };
+  const real = await key({ "x-vercel-forwarded-for": "203.0.113.9" });
+  assert.strictEqual(await key({ "x-vercel-forwarded-for": "203.0.113.9", "x-forwarded-for": "1.1.1.1" }), real);
+  assert.strictEqual(await key({ "x-real-ip": "203.0.113.9", "x-forwarded-for": "1.1.1.1" }), real);
+  assert.notStrictEqual(await key({ "x-vercel-forwarded-for": "203.0.113.10" }), real);
+  // Old counts are cleared even when the answer is no.
+  try { Math.random = () => 0; log.length = 0; assert.strictEqual(await status({ "sec-fetch-site": "same-origin" }), 429); } finally { Math.random = random; }
+  assert.ok(log.some(([t]) => /delete from igfs_visit_rate/.test(t)));
 });

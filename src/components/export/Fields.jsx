@@ -1,7 +1,7 @@
 import { fmtDateTime } from "../../lib/format.js";
 
-/** A link out of the export. Only http and https links get this far (see archive.js). */
-export const Ext = ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+/** A link out of the export. archive.js already lets only http and https through. Anything else is shown as plain text. */
+export const Ext = ({ href, children }) => (/^https?:\/\//i.test(href || "") ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> : <>{children}</>);
 
 export function FieldValue({ f }) {
   const text = f.value || fmtDateTime(f.when);

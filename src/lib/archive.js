@@ -8,7 +8,7 @@
 // Scanning keeps counts and dates, not contents. Contents are read again when someone opens them, so an
 // export of several gigabytes doesn't have to fit in memory.
 import { cleanUsername, isFollowersFile, isFollowingFile, parseConnections } from "./export-lib.js";
-import { isZip, listZip, looseRaw, zipEntryBlob, zipEntryRaw } from "./zip.js";
+import { isZip, listZip, looseRaw, safePath, zipEntryBlob, zipEntryRaw } from "./zip.js";
 
 const TYPES = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", avif: "image/avif",
@@ -25,9 +25,9 @@ const base = (path) => path.slice(path.lastIndexOf("/") + 1);
 
 const TOP = /^(your_instagram_activity|connections|personal_information|ads_information|logged_information|media|messages|content|preferences|security_and_login_information|apps_and_websites_off_of_instagram|followers_and_following|likes|comments|saved|story_sticker_interactions|login_and_account_creation|information_about_you|your_topics|recent_searches|threads)$/;
 
-/** Drops any wrapper folder ("instagram-me-2026-12-04/"), so paths match the ones written inside the JSON. */
+/** Drops any wrapper folder ("instagram-me-2026-12-04/"), so paths match the ones written inside the JSON. Also makes the path safe (see zip.js). */
 export function normalizePath(path) {
-  const parts = path.replace(/\\/g, "/").split("/").filter(Boolean);
+  const parts = safePath(path).split("/");
   const i = parts.slice(0, -1).findIndex((p) => TOP.test(p));
   return (i > 0 ? parts.slice(i) : parts).join("/");
 }
@@ -36,7 +36,7 @@ export function normalizePath(path) {
 export async function openArchive(files) {
   const entries = new Map();
   const add = (e) => {
-    if (/(^|\/)(__MACOSX|\.DS_Store)/.test(e.path)) return;
+    if (!e.path || /(^|\/)(__MACOSX|\.DS_Store)/.test(e.path)) return;
     const old = entries.get(e.path);
     if (!old || (e.modified && old.modified && e.modified > old.modified)) entries.set(e.path, e);
   };
@@ -89,11 +89,15 @@ export function fixText(s) {
   }).replace(CUT, "");
 }
 
-/** The same data with every text and name in it repaired. */
-export function fixAll(v) {
+// Real exports go about ten levels deep. A file nested thousands deep would run the browser out of stack, so stop well before.
+const MAX_DEPTH = 64;
+
+/** The same data with every text and name in it repaired. Anything nested too deep becomes "…". */
+export function fixAll(v, depth = 0) {
   if (typeof v === "string") return fixText(v);
-  if (Array.isArray(v)) return v.map(fixAll);
-  return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [fixText(k), fixAll(x)])) : v;
+  if (depth > MAX_DEPTH && v !== null && typeof v === "object") return "…";
+  if (Array.isArray(v)) return v.map((x) => fixAll(x, depth + 1));
+  return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [fixText(k), fixAll(x, depth + 1)])) : v;
 }
 
 /** Seconds from a timestamp in seconds, milliseconds or microseconds. Null if it isn't a plausible date. */
@@ -118,9 +122,10 @@ const link = (v) => (typeof v === "string" && /^https?:\/\//i.test(v) ? v : null
 
 const LEAF = new Set(["label", "value", "href", "timestamp", "timestamp_value", "title"]);
 
-function walk(node, label, rec) {
-  if (node === null || node === undefined || node === "") return;
-  if (Array.isArray(node)) { for (const x of node) walk(x, label, rec); return; }
+/** Puts everything inside `node` into `rec` as fields and media, down to MAX_DEPTH. */
+export function walk(node, label, rec, depth = 0) {
+  if (node === null || node === undefined || node === "" || depth > MAX_DEPTH) return;
+  if (Array.isArray(node)) { for (const x of node) walk(x, label, rec, depth + 1); return; }
   if (typeof node !== "object") {
     const when = DATE_KEY.test(label.replace(/\s/g, "_")) ? toSeconds(node) : null;
     if (when) rec.fields.push({ label, value: "", when });
@@ -132,7 +137,7 @@ function walk(node, label, rec) {
     if (!node.uri) return;
     if (link(node.uri)) rec.fields.push({ label: label || "Link", value: node.uri, href: node.uri });
     else rec.media.push({ uri: node.uri, title: fixText(node.title || ""), when: toSeconds(node.creation_timestamp) });
-    for (const [k, v] of Object.entries(node)) if (!["uri", "title", "creation_timestamp"].includes(k) && !SKIP.has(k)) walk(v, pretty(k), rec);
+    for (const [k, v] of Object.entries(node)) if (!["uri", "title", "creation_timestamp"].includes(k) && !SKIP.has(k)) walk(v, pretty(k), rec, depth + 1);
     return;
   }
   const own = typeof node.label === "string" ? fixText(node.label) : "";
@@ -142,8 +147,8 @@ function walk(node, label, rec) {
     const when = toSeconds(node.timestamp ?? node.timestamp_value), href = link(node.href) || link(value);
     if (value || when || href) rec.fields.push({ label: own || label, value: value || href || "", when, href });
     for (const [k, v] of Object.entries(node)) {
-      if (v && typeof v === "object") walk(v, own || label, rec);
-      else if (!LEAF.has(k) && !SKIP.has(k)) walk(v, pretty(k), rec);
+      if (v && typeof v === "object") walk(v, own || label, rec, depth + 1);
+      else if (!LEAF.has(k) && !SKIP.has(k)) walk(v, pretty(k), rec, depth + 1);
     }
     return;
   }
@@ -151,14 +156,14 @@ function walk(node, label, rec) {
     if (SKIP.has(k)) continue;
     if (k === "dict" || k === "vec") {
       const title = fixText(node.title || ""), from = rec.fields.length;
-      walk(v, title || label, rec);
+      walk(v, title || label, rec, depth + 1);
       // "Name" alone doesn't say whose, so fields remember the heading they were under.
       if (title) for (const f of rec.fields.slice(from)) if (f.label !== title) f.of ??= title;
     }
     else if (k === "title" && "dict" in node) continue;
-    else if (["string_map_data", "media_map_data"].includes(k) && isObj(v)) for (const [name, x] of Object.entries(v)) walk(x, fixText(name), rec);
-    else if (k === "label_values" || k === "media") walk(v, "", rec);
-    else walk(v, pretty(k), rec);
+    else if (["string_map_data", "media_map_data"].includes(k) && isObj(v)) for (const [name, x] of Object.entries(v)) walk(x, fixText(name), rec, depth + 1);
+    else if (k === "label_values" || k === "media") walk(v, "", rec, depth + 1);
+    else walk(v, pretty(k), rec, depth + 1);
   }
 }
 

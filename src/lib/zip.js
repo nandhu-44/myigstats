@@ -4,6 +4,19 @@
 const LOCAL = 0x04034b50, CENTRAL = 0x02014b50, END = 0x06054b50, END64 = 0x06064b50, LOCATOR64 = 0x07064b50;
 const DAMAGED = "This ZIP file looks damaged. Try downloading the export again.";
 
+// Far more than any real export has. A ZIP that claims more is broken, or made to use up memory.
+const MAX_FILES = 2_000_000, MAX_LIST = 512 * 2 ** 20;
+
+/**
+ * A file's path with nothing in it that could lead outside the folder it's unpacked to: no "." or "..", no drive ("C:"),
+ * no leading slash, no control characters.
+ */
+export function safePath(path) {
+  const clean = String(path).replace(/[\x00-\x1f\x7f]/g, "").replace(/\\/g, "/");
+  const parts = clean.split("/").map((p) => p.replace(/^(\s*[a-z]:)+/i, ""));
+  return parts.filter((p) => p && !/^\s*\.{1,2}\s*$/.test(p)).join("/");
+}
+
 const read = async (blob, start, end) => new DataView(await blob.slice(start, end).arrayBuffer());
 const u64 = (v, o) => Number(v.getBigUint64(o, true));
 
@@ -37,6 +50,9 @@ export async function listZip(blob) {
     count = u64(v, 32); cdSize = u64(v, 40); cdStart = u64(v, 48);
   }
 
+  // These come from the file, so check them before reading that much. Each file takes at least 46 bytes in the list.
+  if (![count, cdSize, cdStart].every(Number.isSafeInteger) || cdStart + cdSize > blob.size || cdSize > MAX_LIST || count > MAX_FILES || count * 46 > cdSize) throw new Error(DAMAGED);
+
   const cd = await read(blob, cdStart, cdStart + cdSize);
   const dec = new TextDecoder();
   const files = [];
@@ -44,6 +60,7 @@ export async function listZip(blob) {
   for (let i = 0; i < count; i++) {
     if (p + 46 > cd.byteLength || cd.getUint32(p, true) !== CENTRAL) throw new Error(DAMAGED);
     const nameLen = cd.getUint16(p + 28, true), extraLen = cd.getUint16(p + 30, true), commentLen = cd.getUint16(p + 32, true);
+    if (p + 46 + nameLen + extraLen + commentLen > cd.byteLength) throw new Error(DAMAGED);
     const f = {
       name: dec.decode(new Uint8Array(cd.buffer, p + 46, nameLen)),
       method: cd.getUint16(p + 10, true),
@@ -57,7 +74,11 @@ export async function listZip(blob) {
     for (let x = p + 46 + nameLen, end = x + extraLen; x + 4 <= end; x += 4 + cd.getUint16(x + 2, true)) {
       if (cd.getUint16(x, true) !== 1) continue;
       let q = x + 4;
-      for (const k of ["size", "compressedSize", "offset"]) if (f[k] === 0xffffffff) { f[k] = u64(cd, q); q += 8; }
+      const stop = Math.min(end, q + cd.getUint16(x + 2, true));
+      for (const k of ["size", "compressedSize", "offset"]) if (f[k] === 0xffffffff) {
+        if (q + 8 > stop) throw new Error(DAMAGED);
+        f[k] = u64(cd, q); q += 8;
+      }
       break;
     }
     files.push(f);
@@ -108,7 +129,7 @@ export async function makeZip(files) {
   let offset = 0;
   if (files.length > 65534) throw new Error("That's too many files for one ZIP. Narrow the list first.");
   for (const f of files) {
-    const { data, method, crc, size } = await f.raw(), name = enc.encode(f.path);
+    const { data, method, crc, size } = await f.raw(), name = enc.encode(safePath(f.path) || "file");
     const d = f.modified && f.modified.getFullYear() >= 1980 ? f.modified : new Date(1980, 0, 1);
     const head = (sig, len, at) => {
       const v = new DataView(new ArrayBuffer(len));

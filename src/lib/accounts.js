@@ -34,11 +34,13 @@ export const wikiQuery = (names) => `SELECT ?u ?item ?itemLabel ?itemDescription
 export function readWiki(rows) {
   const out = {};
   for (const r of rows) {
-    const v = (k) => r[k]?.value, u = v("u"), id = v("item").split("/").pop(), links = Number(v("links")) || 0;
+    const v = (k) => r[k]?.value, u = v("u"), id = v("item")?.split("/").pop(), links = Number(v("links")) || 0;
+    if (!u || !/^Q\d+$/.test(id)) continue;
+    const article = /^https:\/\//i.test(v("article") || "") ? v("article") : null; // it becomes a link, so nothing but https
     let e = out[u];
     // Two entries can name one account (a person and their company). The better-known one wins.
     if (e && e.id !== id) { if (e.links >= links) continue; e = null; }
-    e ??= out[u] = { id, name: v("itemLabel") === id ? `@${u}` : v("itemLabel") || `@${u}`, about: v("itemDescription") || "", links, human: v("human") === "true", verified: false, url: v("article") || `https://www.wikidata.org/wiki/${id}` };
+    e ??= out[u] = { id, name: v("itemLabel") === id ? `@${u}` : v("itemLabel") || `@${u}`, about: v("itemDescription") || "", links, human: v("human") === "true", verified: false, url: article || `https://www.wikidata.org/wiki/${id}` };
     if (v("mark")?.endsWith(`/${VERIFIED}`)) e.verified = true;
     const n = Number(v("n")), when = v("when")?.slice(0, 10) || "";
     if (n > 0 && (!e.followers || when > (e.asOf || ""))) { e.followers = n; e.asOf = when; }
