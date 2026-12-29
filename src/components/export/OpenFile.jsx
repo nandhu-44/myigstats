@@ -1,6 +1,6 @@
 // Choosing an export: a ZIP (or several parts), JSON files, or an unzipped folder, by button or by dropping.
 import { Progress } from "@radix-ui/themes";
-import { ChevronRight, FileArchive, Lock, Play, Upload } from "lucide-react";
+import { ChevronRight, FileArchive, Lock, Play, RotateCw, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Preview } from "./Preview.jsx";
 import { fmt } from "../../lib/format.js";
@@ -71,7 +71,7 @@ export function OpenFile({ saves, onChoose = () => {}, onOpen, progress, error, 
         </div>
         <p className="safe"><Lock size={15} aria-hidden="true" /><span>Your file is read in this browser and never uploaded.{saves && <> Only your Instagram username is saved on our server, to count users and prevent misuse. <a href="/privacy">Privacy</a></>}{compact && " To see everything in an export again, open its file."}</span></p>
       </section>
-      {error && <Notice warn title="That export couldn't be opened">{error}</Notice>}
+      {error && <Notice warn title={error.title || "That export couldn't be opened"}>{error.message || "That file couldn't be read."}{error.reload && <p className="notice-act"><Btn onClick={() => location.reload()}><RotateCw size={15} aria-hidden="true" />Reload the page</Btn></p>}</Notice>}
       {!progress && !compact && <Preview />}
       {!progress && (
         <details className="steps" ref={help} open={steps} onToggle={(e) => setSteps(e.currentTarget.open)}>

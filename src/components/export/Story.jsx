@@ -3,6 +3,7 @@
 import { Dialog } from "@radix-ui/themes";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Copy, Download, Eye, EyeOff, Pause, Play, RotateCcw, Share2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { late } from "../../lib/late.js";
 import { save, saveZip, slug } from "../../lib/download.js";
 import { createMusic } from "../../lib/music.js";
 import { COLS, look, moveTo, ROWS, squareAt, waitFor, WIPE } from "../../lib/wipe.js";
@@ -224,14 +225,17 @@ function ShareControls({ story, picked, year, hide, onHide, aside, children }) {
   );
 }
 
+const loadVideo = () => late(() => import("../../lib/wrapped-video.js"));
+
 /** The whole story as a video. `key` it by everything that changes the result. */
 function Video({ story, year, format, music, setMusic }) {
   const [part, setPart] = useState(null), [file, setFile] = useState(null), [error, setError] = useState(""), job = useRef(null);
   useEffect(() => { setFile(null); return () => job.current?.abort(); }, [story]);
+  useEffect(() => { loadVideo().catch(() => {}); }, []); // so it's there even if the site is updated in the meantime
   async function make() {
     const stop = job.current = new AbortController(); setError(""); setPart(0);
     try {
-      const { makeVideo } = await import("../../lib/wrapped-video.js"), name = `my-ig-stats-${slug(`${year}-${format}`)}.mp4`;
+      const { makeVideo } = await loadVideo(), name = `my-ig-stats-${slug(`${year}-${format}`)}.mp4`;
       const made = new File([await makeVideo(story, { format, music, signal: stop.signal, onProgress: (x) => !stop.signal.aborted && setPart(x) })], name, { type: "video/mp4" });
       stop.signal.throwIfAborted(); setFile(made); save(made, name);
     } catch (e) { if (!stop.signal.aborted) setError(e.message || "The video couldn't be made."); }

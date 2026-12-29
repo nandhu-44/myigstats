@@ -4,6 +4,7 @@ import { ArrowLeft, LayoutGrid } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { analyze, compare } from "../../lib/export-lib.js";
 import { fmt, fmtDate } from "../../lib/format.js";
+import { late, soon } from "../../lib/late.js";
 import { addSaved, loadSaved, savedDate, storeSaved } from "../../lib/saved.js";
 import { recordVisit } from "../../lib/visit.js";
 import { Btn, SiteTheme, Stat } from "../basics.jsx";
@@ -11,9 +12,9 @@ import { OpenFile } from "./OpenFile.jsx";
 import { to, useRoute } from "./route.js";
 
 
-// Everything for looking at an export, loaded once someone is about to open one.
+// Everything for looking at an export. It's loaded soon after the page, so it's there when a file is picked.
 let loading = null;
-const loadRest = () => (loading ??= import("./Explorer.jsx").catch((e) => { loading = null; throw Object.assign(new Error("The rest of the page couldn't be loaded. Check your connection, reload the page and try again."), { cause: e }); }));
+const loadRest = () => (loading ??= late(() => import("./Explorer.jsx")).catch((e) => { loading = null; throw e; }));
 
 /** `saves`: whether this copy of the site saves usernames (see lib/saves.js). */
 export default function ExportPage({ saves }) { return <SiteTheme><ExportApp saves={saves} /></SiteTheme>; }
@@ -23,7 +24,7 @@ function ExportApp({ saves }) {
   const [rest, setRest] = useState(null); // what loadRest() gives
   const [archive, setArchive] = useState(null);
   const [progress, setProgress] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const [saved, setSaved] = useState([]);
   const [viewId, setViewId] = useState(null);
   const [unstored, setUnstored] = useState(false);
@@ -33,9 +34,11 @@ function ExportApp({ saves }) {
   // version from people who've been here before, until this has run.
   useLayoutEffect(() => { setSaved(loadSaved()); document.documentElement.classList.remove("returning"); }, []);
 
+  useEffect(() => (navigator.connection?.saveData ? undefined : soon(() => loadRest().catch(() => {}))), []);
+
   async function open(files, name) {
     if (!files.length || progress) return;
-    setError(""); setHeld(null); setProgress({ done: 0, total: 0 });
+    setError(null); setHeld(null); setProgress({ done: 0, total: 0 });
     try {
       let last = 0;
       const parts = await loadRest();
@@ -47,7 +50,7 @@ function ExportApp({ saves }) {
       if (saves && a.profile.username && await recordVisit(a.profile.username)) setHeld({ ...a, name });
       else show({ ...a, name });
     } catch (e) {
-      setError(e.message || "That file couldn't be read.");
+      setError(e);
     }
     setProgress(null);
   }
@@ -64,7 +67,7 @@ function ExportApp({ saves }) {
 
   function update(next) { setSaved(next); storeSaved(next); }
   const showSaved = !archive && !progress && route.section === "saved" && saved.length > 0;
-  useEffect(() => { if (showSaved && !rest) loadRest().then(setRest).catch((e) => { setError(e.message); location.hash = ""; }); }, [showSaved, rest]);
+  useEffect(() => { if (showSaved && !rest) loadRest().then(setRest).catch((e) => { setError(e); location.hash = ""; }); }, [showSaved, rest]);
   const followers = rest && <rest.Followers archive={archive} saved={saved} viewId={viewId} onView={setViewId} onChange={update} />;
 
   if (held && !progress) return <Held username={held.profile.username} onAllow={allow} onClose={() => setHeld(null)} />;
