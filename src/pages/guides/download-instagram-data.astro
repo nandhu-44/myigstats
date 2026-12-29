@@ -1,19 +1,37 @@
 ---
+import Screen from "../../components/guides/Screen.astro";
 import Guide from "../../layouts/Guide.astro";
 ---
 <Guide slug="download-instagram-data" description="How to download your Instagram data step by step: where the export is, whether to pick JSON or HTML, which date range to use, and what's in the ZIP.">
   <p class="lead">Instagram can give you a copy of nearly everything it keeps about your account, free, in a ZIP file. The option is a few menus deep, and two of its usual settings aren't the ones you want.</p>
 
-  <h2>In the app or on the web</h2>
-  <ol>
-    <li>Open your profile, then the menu, then <strong>Accounts Center</strong> (some versions call it <strong>Meta Account</strong>).</li>
-    <li>Open <strong>Your information and permissions</strong>, then <strong>Export your information</strong>. Older versions say <strong>Download your information</strong>.</li>
-    <li>Press <strong>Create export</strong>, pick your Instagram account, then <strong>Export to device</strong>.</li>
-    <li>Choose what to include (see below).</li>
-    <li>Set <strong>Date range</strong> to <strong>All time</strong>. It often starts on the last year.</li>
-    <li>Set <strong>Format</strong> to <strong>JSON</strong>. It often starts on HTML.</li>
-    <li>Press <strong>Start export</strong> and wait for the email. The same screen also shows when it's ready.</li>
+  <h2>On your phone</h2>
+  <p>Press the part with the ring around it. These are simple drawings, so your screens will look a little different.</p>
+  <ol class="shots">
+    <li><p>Open your profile and press the <strong>menu</strong>, the three lines at the top.</p>
+      <Screen profile alt="A profile, with the menu button at the top right marked" /></li>
+    <li><p>Press <strong>Accounts Center</strong>. Some versions call it <strong>Meta Account</strong>.</p>
+      <Screen title="Settings and activity" alt="The settings screen, with Accounts Center marked" rows={[{ label: "Accounts Center", value: "Password, security, personal details", press: true, icon: "person" }, {}, {}]} /></li>
+    <li><p>Press <strong>Your information and permissions</strong>.</p>
+      <Screen title="Accounts Center" alt="Accounts Center, with Your information and permissions marked" rows={[{}, { label: "Your information and permissions", press: true }, {}]} /></li>
+    <li><p>Press <strong>Export your information</strong>, then <strong>Create export</strong>. Older versions say <strong>Download your information</strong>.</p>
+      <Screen title="Your information and permissions" alt="Your information and permissions, with Export your information marked" rows={[{ label: "Export your information", press: true }, {}, {}]} /></li>
+    <li><p>Pick your Instagram account, then press <strong>Export to device</strong>.</p>
+      <Screen title="Choose where to export" alt="The choice of where to export, with Export to device marked" rows={[{ label: "Export to device", press: true, icon: "device" }, { label: "Export to external service" }]} /></li>
+    <li><p>Set <strong>Date range</strong> to <strong>All time</strong> and <strong>Format</strong> to <strong>JSON</strong>. They often start on the last year and HTML. Then press <strong>Start export</strong>.</p>
+      <Screen title="Confirm your export" alt="The export settings, with Date range set to All time and Format set to JSON, both marked" button="Start export" rows={[{ label: "Customize information", value: "See what to include, below" }, { label: "Date range", value: "All time", press: true }, { label: "Format", value: "JSON", press: true }]} /></li>
   </ol>
+
+  <h2>On a computer</h2>
+  <ol>
+    <li>Sign in at <a href="https://www.instagram.com/">instagram.com</a>.</li>
+    <li>Press <strong>More</strong> at the bottom left, then <strong>Settings</strong>.</li>
+    <li>Press <strong>Accounts Center</strong>.</li>
+    <li>Carry on from step 3 above. The rest is the same.</li>
+  </ol>
+
+  <h2>When it's ready</h2>
+  <p>Instagram emails you, and the same screen also shows when it's ready.</p>
   <p>Download it soon after, because the link only works for a limited time, usually said to be about four days.</p>
 
   <h2>What to include</h2>
@@ -45,4 +63,5 @@ import Guide from "../../layouts/Guide.astro";
 
   <h2>Look through it</h2>
   <p><a href="/">Open your export</a> to search every message, see your Wrapped and check your followers, or <a href="/demo">look around the demo</a> while you wait.</p>
+  <p>Menus not where we say? <a href="https://help.instagram.com/181231772500920">Instagram's own help page</a> has its latest steps.</p>
 </Guide>

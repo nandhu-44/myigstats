@@ -75,6 +75,7 @@ export function OpenFile({ saves, onChoose = () => {}, onOpen, progress, error, 
       {!progress && (
         <details className="steps" ref={help} open={steps} onToggle={(e) => setSteps(e.currentTarget.open)}>
           <summary aria-expanded={steps}><ChevronRight aria-hidden="true" />How to get your export</summary>
+          <p>Rather follow pictures? <a href="/guides/download-instagram-data">See each step drawn</a>.</p>
           <ol>
             <li>In Instagram, open your profile, then the menu, then <strong>Accounts Center</strong>.</li>
             <li>Open <strong>Your information and permissions</strong>, then <strong>Export your information</strong> (<strong>Download your information</strong> in some versions), then <strong>Create export</strong>.</li>

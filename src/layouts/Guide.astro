@@ -5,8 +5,9 @@ import Base from "./Base.astro";
 interface Props { slug: string; description: string }
 const { slug, description } = Astro.props;
 const guide = GUIDES.find((g) => g.slug === slug)!;
+const updated = guide.updated || "2026-12-28", day = new Date(updated).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const url = new URL(`/guides/${slug}`, Astro.site);
-const article = { "@type": "Article", headline: guide.title, description, image: new URL("/og.png", Astro.site), datePublished: "2026-12-28", dateModified: "2026-12-28", mainEntityOfPage: url,
+const article = { "@type": "Article", headline: guide.title, description, image: new URL("/og.png", Astro.site), datePublished: "2026-12-28", dateModified: updated, mainEntityOfPage: url,
   author: { "@type": "Person", name: "Nandhu Krishnan A", url: "https://github.com/nandhu-44" }, publisher: { "@type": "Organization", name: "My IG Stats", url: Astro.site } };
 // The path Google can show above the title: My IG Stats > Guides > this guide.
 const trail = { "@type": "BreadcrumbList", itemListElement: [["My IG Stats", Astro.site], ["Guides", new URL("/guides", Astro.site)], [guide.title, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) };
@@ -20,6 +21,6 @@ const about = { "@context": "https://schema.org", "@graph": [article, trail] };
     <slot />
     <h2>More guides</h2>
     <ul>{GUIDES.filter((g) => g.slug !== slug).map((g) => <li><a href={`/guides/${g.slug}`}>{g.title}</a></li>)}</ul>
-    <p class="muted small">Last updated 28 December 2026. Instagram moves and renames its menus often, so yours may look a little different. <a href="https://github.com/nandhu-44/myigstats/issues">Tell us if something here is wrong</a>.</p>
+    <p class="muted small">Last updated {day}. Instagram moves and renames its menus often, so yours may look a little different. <a href="https://github.com/nandhu-44/myigstats/issues">Tell us if something here is wrong</a>.</p>
   </article>
 </Base>

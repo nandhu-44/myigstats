@@ -1,0 +1,23 @@
+---
+// A simple drawing of one Instagram screen for the export guide. The part to press has a ring around it.
+import { ArrowLeft, ChevronRight, Menu, Smartphone, User } from "lucide-react";
+interface Row { label?: string; value?: string; press?: boolean; icon?: "person" | "device" }
+interface Props { alt: string; title?: string; rows?: Row[]; button?: string; pressButton?: boolean; profile?: boolean }
+const { alt, title, rows = [], button, pressButton, profile } = Astro.props;
+---
+<div class="screen" role="img" aria-label={alt}>
+  <div aria-hidden="true">
+    {profile ? <>
+      <div class="screen-top"><b>your_username</b><span class="press icon"><Menu size={20} /></span></div>
+      <div class="screen-me"><i class="face"><User size={26} /></i>{["posts", "followers", "following"].map((n) => <span><i class="bar" />{n}</span>)}</div>
+      <div class="screen-grid">{Array.from({ length: 6 }, () => <i />)}</div>
+    </> : <>
+      <div class="screen-top"><ArrowLeft size={18} /><b>{title}</b></div>
+      <div class="screen-rows">{rows.map(({ label, value, press, icon }) => <div class:list={{ press }}>
+        {icon === "person" && <User size={17} />}{icon === "device" && <Smartphone size={17} />}
+        {label ? <span>{label}{value && <small>{value}</small>}</span> : <i class="bar" />}<ChevronRight size={16} />
+      </div>)}</div>
+      {button && <div class:list={["screen-button", { press: pressButton }]}>{button}</div>}
+    </>}
+  </div>
+</div>
