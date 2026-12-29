@@ -37,7 +37,7 @@ export function Wrapped({ archive, route, saved, viewId }) {
   // The big button on the overview opens this and starts it.
   useEffect(() => { if (data && route.key === "play") { history.replaceState(null, "", to("wrapped")); setPlaying(true); } }, [data, route.key]);
   if (!data) return <p className="empty" role="status">Putting your years together… {Math.round(progress * 100)}%</p>;
-  if (!story.length) return <p className="empty">There isn't enough with a date in this export for a Wrapped. It needs messages, likes, comments or posts.</p>;
+  if (!story.length) return <p className="empty">This export doesn't have enough dated activity for a Wrapped. It needs messages, likes, comments or posts.</p>;
   const periods = [["all", "All time"], ...years.map((y) => [y, String(y)])], label = key === "all" ? "all time" : key;
   return (
     <>
@@ -46,7 +46,7 @@ export function Wrapped({ archive, route, saved, viewId }) {
         <button type="button" className="wrap-poster" onClick={() => setPlaying(true)} aria-label={`Play your ${label} Wrapped`}><Slide slide={story[0]} still /><span className="wrap-play"><Play size={26} aria-hidden="true" /></span></button>
         <div>
           <h3>{key === "all" ? "Your Instagram, all time" : `Your ${key}, wrapped`}</h3>
-          <p className="muted">{s.total > 0 && `${archetype(s).name}. `}{plural(s.total, "thing")} done on {plural(s.active, "day")}.</p>
+          <p className="muted">{s.total > 0 && `${archetype(s).name}. `}{plural(s.total, "interaction")} on {plural(s.active, "day")}.</p>
           <div className="toolbar"><Btn kind="primary" size="3" onClick={() => setPlaying(true)}><Play size={18} aria-hidden="true" />Play the story</Btn></div>
           <label className="check"><input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />Hide names in the story and its pictures</label>
           {lessMotion() && <label className="check"><input type="checkbox" checked={!calm()} onChange={(e) => { chooseMotion(e.target.checked); setMotion((n) => n + 1); }} />Play animations, even though they're off on this device</label>}

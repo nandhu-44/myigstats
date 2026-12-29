@@ -2,6 +2,9 @@
 import { Button, Callout, IconButton, SegmentedControl, Theme } from "@radix-ui/themes";
 import { Info, TriangleAlert } from "lucide-react";
 
+/** The height of the bar that stays at the top of the page. The same as --bar in global.css. */
+export const BAR = 57;
+
 /** Wraps each React root. Light or dark comes from the class on <html> (see Base.astro). */
 export const SiteTheme = ({ children }) => (
   <Theme accentColor="gray" grayColor="gray" radius="large" panelBackground="solid" hasBackground={false} appearance="inherit">{children}</Theme>

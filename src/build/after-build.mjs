@@ -26,8 +26,8 @@ function markdown(html, site) {
   const down = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced", bulletListMarker: "-" });
   down.use(gfm);
   down.remove(["script", "style"]);
-  // Drawings of screens: the steps beside them say the same.
-  down.remove((n) => n.getAttribute?.("class") === "screen");
+  // Drawings of screens, which the steps beside them describe, and the switch between phone and computer.
+  down.remove((n) => n.getAttribute?.("class") === "screen" || n.nodeName === "FIELDSET");
   down.addRule("links", { filter: (n) => n.nodeName === "A" && n.getAttribute("href"), replacement: (text, n) => `[${text}](${new URL(n.getAttribute("href"), site)})` });
   down.addRule("images", { filter: "img", replacement: (_, n) => (n.getAttribute("alt") ? `Picture: ${n.getAttribute("alt")}` : "") });
   return down.turndown(/<main>([\s\S]*?)<\/main>/.exec(html)[1].replace(/<p class="muted small"><a href="\/guides">Guides<\/a><\/p>/, "")).trim();

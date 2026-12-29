@@ -4,7 +4,7 @@ import { useVirtualizer, useWindowVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { fmt } from "../lib/format.js";
-import { Btn } from "./ui.jsx";
+import { BAR, Btn } from "./ui.jsx";
 
 /** The list's width and how far down the page it starts, kept current as things around it change size. */
 function usePlace(ref, inside) {
@@ -46,7 +46,7 @@ const sizer = ({ estimate = 60 }, place, grid) => () => (typeof estimate === "fu
 
 function OnPage({ place, ...props }) {
   const grid = useGrid(props, place.width);
-  const v = useWindowVirtualizer({ count: grid.rows, estimateSize: sizer(props, place, grid), overscan: 6, scrollMargin: place.top, gap: props.gap || 0, scrollPaddingStart: 80 });
+  const v = useWindowVirtualizer({ count: grid.rows, estimateSize: sizer(props, place, grid), overscan: 6, scrollMargin: place.top, gap: props.gap || 0, scrollPaddingStart: 80 + BAR });
   return <Rows {...props} v={v} grid={grid} margin={place.top} />;
 }
 
@@ -66,7 +66,7 @@ function Rows({ scroller, items, children, where, api, v, box, grid, margin, gap
     const el = scroller ? scroller.current : document.scrollingElement;
     let left = 12;
     const step = () => {
-      el.scrollTop = !end ? (scroller ? 0 : Math.max(0, margin - 160)) : scroller ? el.scrollHeight : margin + box.current.offsetHeight - window.innerHeight + 90;
+      el.scrollTop = !end ? (scroller ? 0 : Math.max(0, margin - 160 - BAR)) : scroller ? el.scrollHeight : margin + box.current.offsetHeight - window.innerHeight + 90;
       if (--left) frame.current = requestAnimationFrame(step);
     };
     step();
@@ -115,7 +115,7 @@ function useAwake(offset, scroller) {
 function Marker({ scroller, v, items, cols, rows, margin, where, go }) {
   const range = v.range, height = v.scrollRect?.height || 0, offset = v.scrollOffset || 0, awake = useAwake(offset, scroller);
   if (!range || rows < 12 || v.getTotalSize() < height * 1.6) return null;
-  const inside = !margin, first = v.getVirtualItemForOffset(offset + (inside ? 8 : 90))?.index ?? 0, ended = offset + height >= margin + v.getTotalSize() - 4, at = ended ? items.length - 1 : Math.min(items.length - 1, first * cols);
+  const inside = !margin, first = v.getVirtualItemForOffset(offset + (inside ? 8 : 90 + BAR))?.index ?? 0, ended = offset + height >= margin + v.getTotalSize() - 4, at = ended ? items.length - 1 : Math.min(items.length - 1, first * cols);
   if (!inside && offset + height < margin + 120) return null;
   return (
     <div className={`marker${inside ? " inside" : ""}${awake ? "" : " asleep"}`} role="group" aria-label="Position in the list">

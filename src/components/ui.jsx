@@ -3,7 +3,7 @@ import { AlertDialog, Button, DropdownMenu, Flex, Select, TextField } from "@rad
 import { Download, Search as SearchIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { highlight } from "../lib/search.js";
-import { Btn, Choice } from "./basics.jsx";
+import { BAR, Btn, Choice } from "./basics.jsx";
 
 export * from "./basics.jsx";
 
@@ -62,7 +62,7 @@ export function Tools({ search, children, status, onReset, changed }) {
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     const top = ref.current.previousElementSibling.getBoundingClientRect().top;
-    if (top < 0) window.scrollBy(0, top);
+    if (top < BAR) window.scrollBy(0, top - BAR);
   }, [changed]);
   return (
     <>

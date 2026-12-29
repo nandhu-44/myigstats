@@ -253,7 +253,7 @@ export function slides(s, { before, data = {}, social = null, hide = false, now 
   const change = !all && before?.total >= 50 && s.total ? Math.round((s.total / before.total - 1) * 100) : 0;
   const nth = data.since ? s.year - new Date(data.since * 1000).getFullYear() + 1 : 0;
   out.push({ id: "footprint", tone: "ink", title: all ? "Your Instagram footprint" : `Your ${s.year} on Instagram`, big: all ? (data.since ? age(data.since, now) : fmt(s.total)) : nth > 0 ? `Year ${nth}` : String(s.year),
-    text: all ? (data.signup ? `You joined on ${fmtDayNumber(Math.floor(data.signup / 86400))}. This is what you've left behind.` : "Since the first thing in your export.") : change ? `${fmt(s.total)} things done, ${Math.abs(change)}% ${change > 0 ? "more" : "less"} than in ${before.year}.` : `${plural(s.total, "thing")} done on ${plural(s.active, "day")}.`,
+    text: all ? (data.signup ? `You joined on ${fmtDayNumber(Math.floor(data.signup / 86400))}. This is what you've left behind.` : "Since the first thing in your export.") : change ? `${plural(s.total, "interaction")}, ${Math.abs(change)}% ${change > 0 ? "more" : "less"} than in ${before.year}.` : `${plural(s.total, "interaction")} on ${plural(s.active, "day")}.`,
     stats: [["Messages", n("sent") + n("received")], ["Likes", n("likes") + n("commentLikes")], ["Posts and stories", s.made], ["Searches", n("searches")], ["Comments", n("comments")], ["Saves", n("saves")], ["Story replies", n("stories")], ["Active days", s.active]].filter(([, v]) => v).slice(0, 4).map(([k, v]) => [k, fmt(v)]),
     cells: s.months.size ? cells() : null, note: all ? "One square a month. Brighter means more." : "One square a day. Brighter means more." });
 
@@ -270,11 +270,11 @@ export function slides(s, { before, data = {}, social = null, hide = false, now 
   if (s.total) {
     const kind = s.night > .2 ? ["Night Owl", `${pct(s.night)} of it happened between midnight and 5 AM.`] : s.morning > .2 ? ["Early Bird", `${pct(s.morning)} of it happened between 5 and 9 AM.`] : s.hour >= 17 ? ["Evening Regular", "Evenings are for scrolling."] : ["Daytime Scroller", "In broad daylight. Bold."];
     out.push({ id: "clock", tone: "cobalt", title: "Your clock", big: hourName(s.hour), text: `That's your peak hour. Certified ${kind[0]}: ${kind[1][0].toLowerCase() + kind[1].slice(1)}`, heat: [...s.hours],
-      list: [["Favorite day", WEEKDAYS[s.weekday]], s.busiest && ["Biggest day", `${day(s.busiest[0])}, ${plural(s.busiest[1], "thing")}`], s.streak.days > 1 && ["Longest streak", plural(s.streak.days, "day")]].filter(Boolean) });
+      list: [["Favorite day", WEEKDAYS[s.weekday]], s.busiest && ["Biggest day", `${day(s.busiest[0])}, ${plural(s.busiest[1], "interaction")}`], s.streak.days > 1 && ["Longest streak", plural(s.streak.days, "day")]].filter(Boolean) });
   }
 
   // 4. Rabbit holes
-  if (s.binge && (s.searches.length || s.supported.length)) out.push({ id: "holes", tone: "paper", title: "Your rabbit holes", big: month(s.binge[0]), text: `Your biggest binge: ${plural(s.binge[1], "thing")} in one month.`,
+  if (s.binge && (s.searches.length || s.supported.length)) out.push({ id: "holes", tone: "paper", title: "Your rabbit holes", big: month(s.binge[0]), text: `Your biggest binge: ${plural(s.binge[1], "interaction")} in one month.`,
     list: s.supported.slice(0, 3).map((x) => [nm(`@${x.name}`), fmt(x.total), x.total / s.supported[0].total]),
     tags: s.searches.length ? { label: "You kept searching for", list: s.searches.slice(0, 4).map(([t]) => nm(t)) } : null, note: s.supported.length ? "Accounts are ranked by your likes, comments, story replies and saves." : "" });
 
@@ -303,7 +303,7 @@ export function slides(s, { before, data = {}, social = null, hide = false, now 
     out.push({ id: "archetype", tone: "plum", title: "Your Instagram archetype", big: a.name, text: a.line, badge: a.badge, note: a.why });
     // Two tiles a row: an odd one out gets a neighbor, unless its text needs the whole row.
     const even = (tiles) => { const last = tiles[tiles.length - 1]; if (tiles.length % 2 === 0 && [...String(last[1])].length <= 16 && s.streak.days > 1) tiles.push(["Longest streak", plural(s.streak.days, "day")]); return tiles; };
-    out.push({ id: "end", tone: "ink", title: all ? "My Instagram, all time" : `My ${s.year} on Instagram`, badge: a.badge, bento: even([["Archetype", a.name], ["Things done", compact(s.total)], ["Peak hour", hourName(s.hour)],
+    out.push({ id: "end", tone: "ink", title: all ? "My Instagram, all time" : `My ${s.year} on Instagram`, badge: a.badge, bento: even([["Archetype", a.name], ["Interactions", compact(s.total)], ["Peak hour", hourName(s.hour)],
       who && ["Inner circle", nm(who)], s.supported[0] && ["Top account", nm(`@${s.supported[0].name}`)], s.binge && ["Biggest binge", month(s.binge[0])], social?.followers ? ["Followers", fmt(social.followers)] : ["Active days", fmt(s.active)], odd.length > 2 ? ["Instagram thinks", odd[0]] : s.tags.length > 2 ? ["Into", `#${tag[0]}`] : emoji && ["Top emoji", emoji[0]]].filter(Boolean)) });
   }
   return out;

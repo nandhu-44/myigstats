@@ -139,7 +139,7 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
   const draw = () => drawSlide(slide, "story");
   async function download() { try { const name = pictureName(year, slide, "story"); save(await draw(), name); tell("Saved"); } catch { tell("That didn't work. Try Share instead."); } }
   // Browsers want the picture promised at the moment of the click, not after it's drawn.
-  async function copy() { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": draw() })]); tell("Copied. Paste it into a chat."); } catch { tell("This browser can't copy pictures. Use Download."); } }
+  async function copy() { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": draw() })]); tell("Image copied"); } catch { tell("This browser can't copy pictures. Use Download."); } }
 
   return (
     <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
@@ -205,7 +205,7 @@ function ShareControls({ story, picked, year, hide, onHide, aside, children }) {
     return () => { live = false; };
   }, [format, picked, story]);
   const act = (job, text) => async () => { setError(""); setDone(""); try { await job(); setDone(text); } catch (e) { if (e.name !== "AbortError") setError("That didn't work in this browser. Try Download instead."); } };
-  const share = act(() => navigator.share({ files }), ""), copy = act(() => navigator.clipboard.write([new ClipboardItem({ "image/png": drawSlide(story[picked], format) })]), "Copied. Paste it into a chat.");
+  const share = act(() => navigator.share({ files }), ""), copy = act(() => navigator.clipboard.write([new ClipboardItem({ "image/png": drawSlide(story[picked], format) })]), "Image copied");
   const keep = act(async () => { const files = await get(); if (files.length === 1) save(files[0], files[0].name); else await saveZip(files.map((x) => ({ path: x.name, modified: new Date(), raw: () => looseRaw(x) })), `my-ig-stats-${year}-${format}`); }, all ? "Saved as a ZIP." : "Saved.");
   return (
     <>
@@ -240,7 +240,7 @@ function Video({ story, year, format, music, setMusic }) {
   const busy = part !== null, send = async () => { try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") setError("That didn't work in this browser. The video is in your downloads."); } };
   return (
     <div className="ws-video">
-      <div className="ws-row"><span><b>Whole story as a video</b></span><label className="ws-hide"><input type="checkbox" checked={music} disabled={busy} onChange={(e) => setMusic(e.target.checked)} />Music</label></div>
+      <div className="ws-row"><span><b>Export as video</b></span><label className="ws-hide"><input type="checkbox" checked={music} disabled={busy} onChange={(e) => setMusic(e.target.checked)} />Music</label></div>
       <div className="ws-acts">
         {busy ? <><span className="ws-part" role="progressbar" aria-label="Making the video" aria-valuenow={Math.round(part * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${part})` }} /><span>{part ? `Making video, ${Math.round(part * 100)}%` : "Preparing…"}</span></span><button type="button" onClick={() => job.current?.abort() || setPart(null)}>Cancel</button></>
           : <><button type="button" onClick={() => (file ? save(file, file.name) : make())}><Clapperboard size={17} aria-hidden="true" />{file ? "Download again" : "Download video"}</button>{file && canShare([file]) && <button type="button" onClick={send}><Share2 size={17} aria-hidden="true" />Send video</button>}</>}

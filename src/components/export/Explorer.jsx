@@ -3,7 +3,7 @@ import { FolderOpen, Gift, Heart, History, Images, LayoutGrid, Megaphone, Messag
 import { useEffect, useMemo, useRef } from "react";
 import { SECTIONS } from "../../lib/archive.js";
 import { bytes, compact, fmtDate } from "../../lib/format.js";
-import { Btn, Notice } from "../ui.jsx";
+import { BAR, Btn, Notice } from "../ui.jsx";
 import { Account } from "./Account.jsx";
 import { DatasetSection } from "./Datasets.jsx";
 import { Files } from "./Files.jsx";
@@ -45,7 +45,7 @@ export function Explorer({ demo, archive, followers, unstored, saved, viewId, on
     if (first.current) { first.current = false; window.scrollTo(0, 0); return; }
     heading.current?.focus({ preventScroll: true });
     const top = heading.current?.closest(".explorer").getBoundingClientRect().top;
-    if (top < 0) window.scrollBy(0, top - 16);
+    if (top < BAR) window.scrollBy(0, top - BAR - 16);
   }, [section, title]);
 
   const p = archive.profile, bits = [p.username && p.name, archive.exportedAt && `${p.username && p.name ? "exported" : "Exported"} ${fmtDate(archive.exportedAt / 1000)}`, bytes(archive.size)].filter(Boolean);
