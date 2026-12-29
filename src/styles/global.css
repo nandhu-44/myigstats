@@ -480,7 +480,8 @@ mark { background: #ffe08a; color: #171717; border-radius: 2px; }
 .rt-BaseDialogOverlay:has(.wrap-box)::before { background: #050505; }
 .wrap-box.rt-DialogContent { padding: 0; width: fit-content; border-radius: 24px; background: var(--w-bg); box-shadow: none; overflow: visible; transition: background .35s; }
 .wrap-stage { position: relative; height: min(92dvh, 900px); aspect-ratio: 9 / 16; container-type: size; color: var(--w-fg); outline: none; border-radius: inherit; overflow: hidden; }
-.wrap-slide, .wrap-in { position: absolute; inset: 0; } .wrap-in.over { animation: w-in .28s var(--wait) linear backwards; }
+.wrap-slide, .wrap-in { position: absolute; inset: 0; } .wrap-slide { overflow: hidden; background: #0a0a0a; } .wrap-in { overflow: hidden; } .wrap-in::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); pointer-events: none; }
+.wrap-in.over { animation: w-in .28s var(--wait) linear backwards; }
 .wrap-squares { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wrap-touch { position: absolute; inset: 0; z-index: 2; touch-action: none; cursor: pointer; -webkit-touch-callout: none; }
 .wrap-top { position: absolute; inset: 0 0 auto; z-index: 3; padding: 14px 16px 0; pointer-events: none; } .wrap-ctl > *, .wrap-foot > * { pointer-events: auto; } .wrap-ctl > span { flex: 1; pointer-events: none; }

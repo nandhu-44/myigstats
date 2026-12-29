@@ -6,7 +6,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 
 import { save, saveZip, slug } from "../../lib/download.js";
 import { createMusic } from "../../lib/music.js";
 import { shades } from "../../lib/shades.js";
-import { COLS, COVERED, ROWS, WIPE, wipeAt } from "../../lib/wipe.js";
+import { COLS, look, moveTo, ROWS, squareAt, waitFor, WIPE } from "../../lib/wipe.js";
 import { HIDDEN, pieces, trim } from "../../lib/wrapped.js";
 import { drawSlide, FORMATS, MARK, TONES } from "../../lib/wrapped-image.js";
 import { looseRaw } from "../../lib/zip.js";
@@ -63,8 +63,19 @@ export const Slide = memo(function Slide({ slide: full, still }) {
   );
 });
 
+const LOOKS = ["transform", "clipPath", "borderRadius", "zIndex"];
+/** Puts a slide where look() says it is. */
+function place(el, l, W, H, front) {
+  const s = el.style;
+  s.transform = `translate(${(l.x || 0) * W}px, ${(l.y || 0) * H}px) rotate(${l.turn || 0}deg) scale(${l.size ?? 1})`;
+  s.clipPath = l.circle !== undefined ? `circle(${l.circle * Math.hypot(W, H) / 2}px at 50% 50%)` : l.shape ? `polygon(${l.shape.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(",")})` : "";
+  s.borderRadius = l.round ? `${l.round * W * .06}px` : ""; s.zIndex = front ? 1 : 0;
+  s.setProperty("--dim", l.dim || 0);
+}
+const settle = (el) => { for (const k of LOOKS) el.style[k] = ""; el.style.removeProperty("--dim"); };
+
 /** Squares in the new slide's color, growing over the old slide (see wipe.js). Backwards they come from the other corner. */
-function Squares({ tone, back, number }) {
+function Squares({ tone, back }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current, c = el.getContext("2d"), w = el.width / COLS, h = el.height / ROWS;
@@ -75,7 +86,7 @@ function Squares({ tone, back, number }) {
       const k = (now - begun) / 1000;
       c.clearRect(0, 0, el.width, el.height); c.beginPath();
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-        const e = wipeAt(number, back ? COLS - 1 - x : x, back ? ROWS - 1 - y : y, k), a = w * e + (e === 1 ? 1 : 0), b = h * e + (e === 1 ? 1 : 0);
+        const e = squareAt(back ? COLS - 1 - x : x, back ? ROWS - 1 - y : y, k), a = w * e + (e === 1 ? 1 : 0), b = h * e + (e === 1 ? 1 : 0);
         if (e) c.rect(x * w + (w - a) / 2, y * h + (h - b) / 2, a, b);
       }
       c.fill();
@@ -97,15 +108,35 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
   const end = at >= story.length, slide = story[Math.min(at, story.length - 1)], last = end, box = useRef(null), fill = useRef(null), music = useRef(null), stopped = paused || holding || sharing || picking;
   const go = useCallback((d) => { setWay(d > 0 ? "next" : "prev"); setAt((i) => Math.max(0, Math.min(story.length, i + d))); }, [story.length]); // the share screen comes after the last slide
 
-  // The slide that's leaving stays underneath until the new one covers it.
-  const shown = `${year}-${slide.id}`, first = useRef(shown), seen = useRef({ shown, slide }), [old, setOld] = useState(null);
-  useLayoutEffect(() => {
-    const last = seen.current; seen.current = { shown, slide };
-    if (last.shown === shown || end || calm()) return setOld(null);
-    setOld(last);
+  // The slide that's leaving stays until the new one covers it. This is worked out while drawing, not after: if the old
+  // slide were gone for even one step, it would be built again, with its numbers counting up from zero.
+  const shown = `${year}-${slide.id}`, first = useRef(shown), [now, setNow] = useState({ shown, slide }), [old, setOld] = useState(null);
+  if (now.shown !== shown || now.slide !== slide) {
+    setNow({ shown, slide });
+    setOld(now.shown === shown || end || calm() ? null : now);
+  }
+  useEffect(() => {
+    if (!old) return;
     const timer = setTimeout(() => setOld(null), WIPE * 1000 + 150);
     return () => clearTimeout(timer);
-  }, [shown, slide]);
+  }, [old]);
+
+  // Moves both slides through the change. Going back plays the move that led here the other way round.
+  const number = way === "prev" ? at + 1 : at, leaving = useRef(null), coming = useRef(null);
+  useLayoutEffect(() => {
+    const a = leaving.current, b = coming.current;
+    if (!old || !a || !b || !look(number, 0)) return;
+    const { clientWidth: W, clientHeight: H } = b;
+    let frame, begun = null;
+    const step = (now) => {
+      begun ??= now;
+      const l = look(number, (now - begun) / 1000, way === "prev" ? -1 : 1);
+      place(a, l.old, W, H, l.top === "old"); place(b, l.new, W, H, l.top === "new");
+      if (now - begun < WIPE * 1000) frame = requestAnimationFrame(step); else settle(b);
+    };
+    step(performance.now()); frame = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(frame); settle(b); };
+  }, [old]);
 
   // A timer, not a CSS animation: those are switched off for people who ask for less motion, and the story has to go on.
   const spent = useRef(0);
@@ -172,9 +203,9 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
           {end ? <ShareScreen key={String(year)} story={story} year={year} hide={hide} onHide={onHide} onAgain={() => { setWay("prev"); setPaused(false); setAt(0); }} /> : <>
           {/* The old slide keeps its key, so it stays as it is instead of being built again. */}
           <div className="wrap-slide" aria-live="polite">
-            {old && old.shown !== shown && <div key={old.shown} className="wrap-in wrap-old" aria-hidden="true"><Slide slide={old.slide} /></div>}
-            {old && old.shown !== shown && <Squares key={`squares-${shown}`} tone={slide.tone} back={way === "prev"} number={way === "prev" ? at + 1 : at} />}
-            <div key={shown} className={`wrap-in${old ? " over" : ""}`} style={{ "--wait": first.current === shown ? "0s" : `${COVERED}s` }}><Slide slide={slide} /></div>
+            {old && old.shown !== shown && <div key={old.shown} ref={leaving} className="wrap-in wrap-old" aria-hidden="true"><Slide slide={old.slide} /></div>}
+            {old && old.shown !== shown && moveTo(number) === "squares" && <Squares key={`squares-${shown}`} tone={slide.tone} back={way === "prev"} />}
+            <div key={shown} ref={coming} className={`wrap-in${old && moveTo(number) === "squares" ? " over" : ""}`} style={{ "--wait": first.current === shown ? "0s" : `${waitFor(number)}s` }}><Slide slide={slide} /></div>
           </div>
           <div className="wrap-touch" onPointerDown={down} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} aria-hidden="true" />
           </>}
