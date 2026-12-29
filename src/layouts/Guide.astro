@@ -5,8 +5,12 @@ import Base from "./Base.astro";
 interface Props { slug: string; description: string }
 const { slug, description } = Astro.props;
 const guide = GUIDES.find((g) => g.slug === slug)!;
-const about = { "@context": "https://schema.org", "@type": "Article", headline: guide.title, description, datePublished: "2026-12-28", dateModified: "2026-12-28", mainEntityOfPage: new URL(`/guides/${slug}`, Astro.site),
+const url = new URL(`/guides/${slug}`, Astro.site);
+const article = { "@type": "Article", headline: guide.title, description, image: new URL("/og.png", Astro.site), datePublished: "2026-12-28", dateModified: "2026-12-28", mainEntityOfPage: url,
   author: { "@type": "Person", name: "Nandhu Krishnan A", url: "https://github.com/nandhu-44" }, publisher: { "@type": "Organization", name: "My IG Stats", url: Astro.site } };
+// The path Google can show above the title: My IG Stats > Guides > this guide.
+const trail = { "@type": "BreadcrumbList", itemListElement: [["My IG Stats", Astro.site], ["Guides", new URL("/guides", Astro.site)], [guide.title, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) };
+const about = { "@context": "https://schema.org", "@graph": [article, trail] };
 ---
 <Base markdown title={guide.title} description={description}>
   <script is:inline type="application/ld+json" set:html={JSON.stringify(about)} />

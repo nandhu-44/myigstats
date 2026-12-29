@@ -3,11 +3,12 @@ import ExportApp from "../components/export/ExportApp.jsx";
 import Landing from "../components/export/Landing.jsx";
 import Base from "../layouts/Base.astro";
 import { SAVES } from "../lib/saves.js";
+const image = new URL("/og.png", Astro.site), author = { "@type": "Person", name: "Nandhu Krishnan A", url: "https://github.com/nandhu-44" };
 const about = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", name: "My IG Stats", url: Astro.site },
-    { "@type": "WebApplication", name: "My IG Stats", url: Astro.site, applicationCategory: "UtilitiesApplication", operatingSystem: "Any", browserRequirements: "Requires JavaScript", description: "See everything in your Instagram data export in your browser: a Wrapped for every year, who unfollowed you, chats and more.", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+    { "@type": "WebSite", name: "My IG Stats", alternateName: ["IG Stats", "myigstats"], url: Astro.site },
+    { "@type": "WebApplication", name: "My IG Stats", url: Astro.site, image, author, sameAs: "https://github.com/nandhu-44/myigstats", isAccessibleForFree: true, applicationCategory: "UtilitiesApplication", operatingSystem: "Any", browserRequirements: "Requires JavaScript", description: "See everything in your Instagram data export in your browser: a Wrapped for every year, who unfollowed you, chats and more.", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
   ],
 };
 ---
