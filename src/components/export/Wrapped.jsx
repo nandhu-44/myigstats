@@ -7,7 +7,7 @@ import { savedDate } from "../../lib/saved.js";
 import { archetype, givenText, slides, supportText } from "../../lib/wrapped.js";
 import { Btn, Panel } from "../ui.jsx";
 import { to } from "./route.js";
-import { Slide } from "./Slide.jsx";
+import { calm, chooseMotion, lessMotion, Slide } from "./Slide.jsx";
 import { Player } from "./Story.jsx";
 
 // Reading everything takes a moment, so it's done once for each export.
@@ -22,7 +22,7 @@ function socialOf(saved, viewId) {
 }
 
 export function Wrapped({ archive, route, saved, viewId }) {
-  const [data, setData] = useState(() => done.get(archive) || null), [progress, setProgress] = useState(0), [playing, setPlaying] = useState(false), [hide, setHide] = useState(false);
+  const [data, setData] = useState(() => done.get(archive) || null), [progress, setProgress] = useState(0), [playing, setPlaying] = useState(false), [hide, setHide] = useState(false), [, setMotion] = useState(0);
   useEffect(() => {
     if (data) return;
     let live = true, drawn = 0;
@@ -49,6 +49,7 @@ export function Wrapped({ archive, route, saved, viewId }) {
           <p className="muted">{s.total > 0 && `${archetype(s).name}. `}{plural(s.total, "thing")} done on {plural(s.active, "day")}.</p>
           <div className="toolbar"><Btn kind="primary" size="3" onClick={() => setPlaying(true)}><Play size={18} aria-hidden="true" />Play the story</Btn></div>
           <label className="check"><input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />Hide names in the story and its pictures</label>
+          {lessMotion() && <label className="check"><input type="checkbox" checked={!calm()} onChange={(e) => { chooseMotion(e.target.checked); setMotion((n) => n + 1); }} />Play animations, even though they're off on this device</label>}
           <p className="small">Like it? <a href="https://www.instagram.com/_nandhu_kn/" target="_blank" rel="noopener noreferrer">Follow @_nandhu_kn on Instagram</a></p>
           <p className="muted small">Made in your browser. Nothing is posted or sent unless you share a picture yourself.</p>
         </div>

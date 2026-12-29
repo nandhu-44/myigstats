@@ -8,7 +8,7 @@ import { createMusic } from "../../lib/music.js";
 import { COLS, look, moveTo, ROWS, squareAt, waitFor, WIPE } from "../../lib/wipe.js";
 import { drawSlide, FORMATS, TONES } from "../../lib/wrapped-image.js";
 import { looseRaw } from "../../lib/zip.js";
-import { calm, Slide } from "./Slide.jsx";
+import { calm, chooseMotion, lessMotion, motionChoice, Slide } from "./Slide.jsx";
 
 const LOOKS = ["transform", "clipPath", "borderRadius", "zIndex"];
 /** Puts a slide where look() says it is. */
@@ -51,7 +51,7 @@ const pictureName = (year, slide, format) => `my-ig-stats-${slug(`${year}-${slid
 
 /** `periods` are [[key, name], ...], for the year picker. `hide` leaves out everyone's names. */
 export function Player({ story, year, periods, onYear, hide, onHide, onClose }) {
-  const [at, setAt] = useState(0), [way, setWay] = useState("next"), [paused, setPaused] = useState(false), [holding, setHolding] = useState(false), [sound, setSound] = useState(soundOn), [sharing, setSharing] = useState(false), [picking, setPicking] = useState(false), [said, setSaid] = useState("");
+  const [at, setAt] = useState(0), [way, setWay] = useState("next"), [paused, setPaused] = useState(false), [holding, setHolding] = useState(false), [sound, setSound] = useState(soundOn), [sharing, setSharing] = useState(false), [picking, setPicking] = useState(false), [asking, setAsking] = useState(() => lessMotion() && !motionChoice()), [said, setSaid] = useState("");
   const end = at >= story.length, slide = story[Math.min(at, story.length - 1)], last = end, box = useRef(null), fill = useRef(null), music = useRef(null), stopped = paused || holding || sharing || picking;
   const go = useCallback((d) => { setWay(d > 0 ? "next" : "prev"); setAt((i) => Math.max(0, Math.min(story.length, i + d))); }, [story.length]); // the share screen comes after the last slide
 
@@ -143,7 +143,7 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
 
   return (
     <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
-      <Dialog.Content className={`wrap-box ${end ? "ink" : slide.tone}`} maxWidth="none" aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); box.current.focus(); }}
+      <Dialog.Content className={`wrap-box ${end ? "ink" : slide.tone}${calm() ? "" : " moving"}`} maxWidth="none" aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); box.current.focus(); }}
         onEscapeKeyDown={(e) => { if (sharing || picking) { e.preventDefault(); setSharing(false); setPicking(false); } }}>
         <Dialog.Title className="sr">Wrapped, {end ? "share" : `slide ${at + 1} of ${story.length}`}</Dialog.Title>
         <div className={`wrap-stage${holding ? " holding" : ""}`} ref={box} tabIndex={-1}>
@@ -171,6 +171,9 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
             <button type="button" onClick={copy}><Copy aria-hidden="true" />Copy image</button>
             <button type="button" onClick={download}><Download aria-hidden="true" />Download</button>
             <button type="button" onClick={() => setSharing(true)}><Share2 aria-hidden="true" />Share</button>
+          </div>}
+          {asking && !end && !sharing && !picking && <div className="wrap-ask" role="group" aria-label="Animations">
+            <span>Animations are off on this device.</span><button type="button" onClick={() => { chooseMotion(true); setAsking(false); box.current.focus(); }}>Turn on</button><button type="button" aria-label="Keep them off" onClick={() => { chooseMotion(false); setAsking(false); box.current.focus(); }}><X size={16} aria-hidden="true" /></button>
           </div>}
           <p className="wrap-said" role="status">{said && <span><Check size={15} aria-hidden="true" />{said}</span>}</p>
           {picking && <>

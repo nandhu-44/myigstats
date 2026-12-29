@@ -3,7 +3,13 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shades } from "../../lib/shades.js";
 import { HIDDEN, MARK, pieces, trim } from "../../lib/slide.js";
 
-export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MOTION = "igfstats.motion";
+/** Whether this device asks for less motion, and what was chosen here about it: "on", "off" or null. */
+export const lessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const motionChoice = () => { try { return localStorage.getItem(MOTION); } catch { return null; } };
+export const chooseMotion = (on) => { try { localStorage.setItem(MOTION, on ? "on" : "off"); } catch { /* storage is blocked, so it stays as the device asks */ } };
+/** True when Wrapped should keep still. */
+export const calm = () => lessMotion() && motionChoice() !== "on";
 
 /** Text where hidden names are blurred bars. The name itself isn't in there (see hideName). */
 const Txt = ({ children }) => String(children).split(new RegExp(`(${HIDDEN})`)).map((p, i) => (p === HIDDEN ? <span key={i} className="ws-hidden"><span className="sr">hidden name</span></span> : p));
