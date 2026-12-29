@@ -1,0 +1,15 @@
+---
+import { ChevronRight } from "lucide-react";
+import Base from "../layouts/Base.astro";
+import { FAQ } from "../lib/faq.js";
+// Search engines need full addresses in the answers.
+const about = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replaceAll('href="/', `href="${new URL("/", Astro.site)}`) } })) };
+---
+<Base markdown title="Questions and answers" description="Is your Instagram export uploaded? Do you need to log in? Can you see who unfollowed you or viewed your profile? Short answers about My IG Stats.">
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(about)} />
+  <div class="page narrow faq">
+    <h1>Questions and answers</h1>
+    {FAQ.map(({ q, a }) => <details class="qa"><summary><ChevronRight aria-hidden="true" /><h2>{q}</h2></summary><p set:html={a} /></details>)}
+    <p class="muted small">Something else? <a href="https://github.com/nandhu-44/myigstats/issues">Ask on GitHub</a>. Questions there are public, so leave out anything private.</p>
+  </div>
+</Base>

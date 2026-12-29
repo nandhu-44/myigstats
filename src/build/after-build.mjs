@@ -20,7 +20,7 @@ const policy = (html) => {
     "connect-src 'self' blob: https://query.wikidata.org", "worker-src 'self' blob:", "manifest-src 'self'", "base-uri 'none'", "form-action 'self'"].join("; ");
 };
 
-const PAGES = [...GUIDES.map((g) => ({ path: `guides/${g.slug}`, title: g.title, about: g.about })), { path: "privacy", title: "Privacy Policy", about: "What's read, saved and sent, and how to delete it." }, { path: "terms", title: "Terms of Service", about: "The terms for using the site." }];
+const PAGES = [...GUIDES.map((g) => ({ path: `guides/${g.slug}`, title: g.title, about: g.about })), { path: "faq", title: "Questions and answers", about: "Short answers about privacy, unfollowers and exports that won't open." }, { path: "privacy", title: "Privacy Policy", about: "What's read, saved and sent, and how to delete it." }, { path: "terms", title: "Terms of Service", about: "The terms for using the site." }];
 
 function markdown(html, site) {
   const down = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced", bulletListMarker: "-" });

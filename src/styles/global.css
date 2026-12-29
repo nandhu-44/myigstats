@@ -141,11 +141,11 @@ tbody tr:last-child td { border-bottom: 0; }
 /* -------------------------------------------------------------- home page */
 /* Always dark, in both modes: a red light behind the headline. */
 details.qa { border-top: 1px solid var(--line); padding: 14px 0; }
-details.qa:last-child { border-bottom: 1px solid var(--line); }
+details.qa:last-of-type { border-bottom: 1px solid var(--line); margin-bottom: 24px; }
 details summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
 details summary::-webkit-details-marker { display: none; }
 details summary svg { width: 17px; height: 17px; color: var(--muted); flex: none; transition: rotate .15s; } details[open] summary svg { rotate: 90deg; }
-details.qa p { margin: 8px 0 0 25px; color: var(--muted); max-width: 68ch; }
+details.qa p { margin: 8px 0 0 25px; color: var(--muted); max-width: 68ch; } .page details.qa h2 { margin: 0; font-size: 1.05rem; line-height: 1.4; }
 
 /* ------------------------------------------------------- profile */
 .profile { display: flex; align-items: center; gap: 16px; margin: 28px 0 22px; flex-wrap: wrap; }
