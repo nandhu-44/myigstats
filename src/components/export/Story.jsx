@@ -278,7 +278,8 @@ function Thumb({ slide }) {
 /** The last screen of the story: every slide in miniature, to pick one or all and send them off. */
 function ShareScreen({ story, year, hide, onHide, onAgain }) {
   const [picked, setPicked] = useState(story.length - 1), row = useRef(null);
-  useEffect(() => { row.current.scrollLeft = row.current.scrollWidth; }, []);
+  // The last slide is picked at first. Its picture only has a size once it's laid out, so wait for that before scrolling to it.
+  useEffect(() => { const f = requestAnimationFrame(() => row.current.lastElementChild?.scrollIntoView({ inline: "end", block: "nearest" })); return () => cancelAnimationFrame(f); }, []);
   return (
     <div className="wrap-share full" role="group" aria-label="Share your Wrapped">
       <div className="ws-head"><strong>{year === "all" ? "Share your Wrapped" : `Share your ${year}`}</strong><button type="button" className="again" onClick={onAgain}><RotateCcw size={16} aria-hidden="true" />Watch again</button></div>

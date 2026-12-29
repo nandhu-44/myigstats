@@ -21,11 +21,11 @@ export function Btn({ kind = "default", icon = false, size = "2", href, children
   return href ? <Tag asChild {...look}><a href={href} {...props}>{children}</a></Tag> : <Tag type="button" {...look} {...props}>{children}</Tag>;
 }
 
-/** Pick one of a few views. */
+/** Pick one of a few views. Radix fades out one copy of each label and hides the other, so some tools find no name. Each is named here as well. */
 export const Choice = ({ label, value, options, onChange }) => (
   <div className="seg-wrap">
     <SegmentedControl.Root aria-label={label} value={String(value)} onValueChange={onChange}>
-      {options.map(([v, text]) => <SegmentedControl.Item key={v} value={String(v)}>{text}</SegmentedControl.Item>)}
+      {options.map(([v, text]) => <SegmentedControl.Item key={v} value={String(v)} aria-label={text}>{text}</SegmentedControl.Item>)}
     </SegmentedControl.Root>
   </div>
 );
