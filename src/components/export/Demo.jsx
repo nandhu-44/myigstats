@@ -26,7 +26,7 @@ function Demo() {
     e.preventDefault(); setSaid(true); setTimeout(() => setSaid(false), 2600);
   };
   if (error) return <Notice warn title="The sample couldn't be opened">{error}</Notice>;
-  if (!state) return <p className="empty" role="status">Opening the sample export…</p>;
+  if (!state) return <p className="empty tall-wait" role="status">Opening the sample export…</p>;
   return (
     <div onClickCapture={inert} onAuxClickCapture={inert}>
       <div className="demo-bar"><p><strong>This is sample data.</strong> Everyone in it is made up.</p><Btn kind="primary" href="/"><FolderOpen size={16} aria-hidden="true" />Use your own export</Btn></div>

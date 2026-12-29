@@ -81,5 +81,5 @@ export function Explorer({ demo, archive, followers, unstored, saved, viewId, on
 function Avatar({ archive }) {
   const { photo, username, name } = archive.profile;
   const initial = (username || name || "?")[0].toUpperCase();
-  return <div className="avatar" style={{ overflow: "hidden" }}>{photo ? <Media archive={archive} uri={photo} alt="" fallback={initial} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : initial}</div>;
+  return <div className="avatar" style={{ overflow: "hidden" }}>{photo ? <Media archive={archive} uri={photo} alt="" fallback={initial} size={60} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : initial}</div>;
 }

@@ -111,7 +111,7 @@ export function demoExport(now = Date.now()) {
 }
 
 /** Simple drawn scenes, a few of them reused for every picture. Browser only. */
-async function scenes(n = 14) {
+async function scenes(n = 8) {
   const d = dice(77), out = [], sky = [["#f7c59f", "#e07a5f"], ["#a9d6e5", "#2a6f97"], ["#cdb4db", "#6d597a"], ["#ffe8a3", "#f2a65a"], ["#b7e4c7", "#2d6a4f"], ["#dee2e6", "#6c757d"]];
   for (let i = 0; i < n; i++) {
     const c = Object.assign(document.createElement("canvas"), { width: 480, height: 480 }), x = c.getContext("2d"), [a, b] = sky[i % sky.length], g = x.createLinearGradient(0, 0, 0, 480);
@@ -125,9 +125,16 @@ async function scenes(n = 14) {
 
 /** The demo as files, ready for openArchive, and the older follower lists to compare with. */
 export async function demoFiles() {
-  const { files, images, older, exportedAt } = demoExport(), pictures = await scenes(), lastModified = exportedAt * 1000;
+  // In small steps, so a slow phone can draw and answer taps in between.
+  const rest = () => new Promise((ok) => setTimeout(ok));
+  await rest();
+  const { files, images, older, exportedAt } = demoExport(), lastModified = exportedAt * 1000;
+  await rest();
+  const pictures = await scenes();
   const file = (path, part) => Object.assign(new File([part], path.slice(path.lastIndexOf("/") + 1), { lastModified }), { path });
-  const list = [...Object.entries(files).map(([path, data]) => file(path, JSON.stringify(data))), ...images.map((path, i) => file(path, pictures[i % pictures.length]))];
+  const list = [];
+  for (const [i, [path, data]] of Object.entries(files).entries()) { list.push(file(path, JSON.stringify(data))); if (i % 8 === 7) await rest(); }
+  list.push(...images.map((path, i) => file(path, pictures[i % pictures.length])));
   const before = new Date((exportedAt - 62 * DAY) * 1000).toISOString();
   return { list, older: { id: "demo-older", exportedAt: before, addedAt: before, hasFollowers: true, hasFollowing: true, ...older } };
 }

@@ -1,5 +1,6 @@
 import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
+import afterBuild from "./src/build/after-build.mjs";
 
 // Radix Themes comes with styles for every control and screen size. These are the controls this site doesn't use, and
 // sizes per screen width aren't used at all, so their rules are left out. Using one of them? Take it off this list.
@@ -19,7 +20,7 @@ const trimRadix = {
 
 export default defineConfig({
   site: "https://myigstats.vercel.app",
-  integrations: [react()],
+  integrations: [react(), afterBuild()],
   server: { port: Number(process.env.PORT) || 3000 },
   devToolbar: { enabled: false },
   vite: { css: { postcss: { plugins: [trimRadix] } } },

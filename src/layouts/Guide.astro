@@ -5,8 +5,11 @@ import Base from "./Base.astro";
 interface Props { slug: string; description: string }
 const { slug, description } = Astro.props;
 const guide = GUIDES.find((g) => g.slug === slug)!;
+const about = { "@context": "https://schema.org", "@type": "Article", headline: guide.title, description, datePublished: "2026-12-28", dateModified: "2026-12-28", mainEntityOfPage: new URL(`/guides/${slug}`, Astro.site),
+  author: { "@type": "Person", name: "Nandhu Krishnan A", url: "https://github.com/nandhu-44" }, publisher: { "@type": "Organization", name: "My IG Stats", url: Astro.site } };
 ---
-<Base title={guide.title} description={description}>
+<Base markdown title={guide.title} description={description}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(about)} />
   <article class="page narrow guide">
     <p class="muted small"><a href="/guides">Guides</a></p>
     <h1>{guide.title}</h1>

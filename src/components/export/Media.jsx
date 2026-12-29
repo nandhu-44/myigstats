@@ -31,7 +31,7 @@ function useUrl(entry, on = true) {
 }
 
 /** The media itself. `fallback` shows while loading, when it's missing, or when the browser can't show the format. */
-export function Media({ archive, uri, alt = "", fallback = null, controls = false, on = true, style, onFacts }) {
+export function Media({ archive, uri, alt = "", fallback = null, controls = false, on = true, style, size, onFacts }) {
   const entry = findMedia(archive, uri);
   const { url, failed } = useUrl(entry, on);
   const [broken, setBroken] = useState(false);
@@ -41,7 +41,7 @@ export function Media({ archive, uri, alt = "", fallback = null, controls = fals
     return <span style={{ padding: 24, textAlign: "center" }}>{entry ? "This browser can't show this file. Download it to open it in another app." : "This file isn't in the export you opened. If the export came in parts, open them together."}</span>;
   }
   const kind = kindOf(entry.path), fail = () => setBroken(true);
-  if (kind === "image") return <img src={url} alt={alt} style={style} onError={fail} onLoad={(e) => onFacts?.({ width: e.target.naturalWidth, height: e.target.naturalHeight })} />;
+  if (kind === "image") return <img src={url} alt={alt} width={size} height={size} style={style} onError={fail} onLoad={(e) => onFacts?.({ width: e.target.naturalWidth, height: e.target.naturalHeight })} />;
   const meta = (e) => onFacts?.({ width: e.target.videoWidth, height: e.target.videoHeight, seconds: e.target.duration });
   if (kind === "video") return <video src={controls ? url : `${url}#t=0.1`} style={style} controls={controls} muted={!controls} playsInline preload="metadata" onError={fail} onLoadedMetadata={meta} />;
   if (kind === "audio") return controls ? <audio src={url} controls onError={fail} onLoadedMetadata={meta} /> : fallback;

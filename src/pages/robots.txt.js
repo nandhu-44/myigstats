@@ -1,1 +1,1 @@
-export const GET = ({ site }) => new Response(`User-agent: *\nAllow: /\n\nSitemap: ${new URL("/sitemap.xml", site)}\n`, { headers: { "Content-Type": "text/plain" } });
+export const GET = ({ site }) => new Response(`User-agent: *\nAllow: /\n\n# The Markdown copies are for assistants. Search should show the real pages.\nUser-agent: Googlebot\nUser-agent: Bingbot\nDisallow: /*.md$\n\nSitemap: ${new URL("/sitemap.xml", site)}\n`, { headers: { "Content-Type": "text/plain" } });

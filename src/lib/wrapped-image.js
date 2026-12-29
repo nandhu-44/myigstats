@@ -8,7 +8,7 @@ export { MARK };
 const RAMP = ["#1c1c1c", "#9d174d", "#e11d48", "#f43f5e", "#fdba74"];
 export const TONES = {
   ink: { bg: "#0a0a0a", fg: "#ffffff", soft: "#a3a3a3", bar: "#f43f5e", track: "#242424", tile: "#1a1a1a", cells: RAMP },
-  rose: { bg: "#d0163f", fg: "#ffffff", soft: "#ffe1e6", bar: "#ffffff", track: "#a81235", tile: "#b61238", cells: RAMP },
+  rose: { bg: "#d0163f", fg: "#ffffff", soft: "#ffe9ed", bar: "#ffffff", track: "#a81235", tile: "#b61238", cells: RAMP },
   cobalt: { bg: "#1b3a8f", fg: "#ffffff", soft: "#c3d6ff", bar: "#fdba74", track: "#2a4ea8", tile: "#24459c", cells: ["#24459c", "#3b62c4", "#5b8df0", "#93bbff", "#fdba74"] },
   plum: { bg: "#2e1021", fg: "#ffffff", soft: "#eab4c6", bar: "#f43f5e", track: "#4a1c36", tile: "#41182f", cells: ["#41182f", "#9d174d", "#e11d48", "#f43f5e", "#fdba74"] },
   paper: { bg: "#f7f7f7", fg: "#141414", soft: "#5c5c5c", bar: "#e11d48", track: "#e2e2e2", tile: "#e4e4e4", cells: RAMP },
@@ -131,7 +131,7 @@ export async function slidePainter(slide, format = "story") {
     rise(.05, () => {
       c.fillStyle = "#d0163f"; box(PAD, y, room, 270, 32);
       c.fillStyle = "#2e1021"; box(PAD + 24, y + 24, 222, 222, 24); badge(s.badge, PAD + 50, y + 50, 174);
-      font(34, 600); c.fillStyle = "#ffe1e6"; c.fillText(label, PAD + 282, y + 74);
+      font(34, 600); c.fillStyle = "#ffe9ed"; c.fillText(label, PAD + 282, y + 74);
       const px = fit(name, 70, 800, 2, room - 320); c.fillStyle = "#ffffff"; wrap(name, room - 320).forEach((l, i) => put(l, PAD + 282, y + 100 + px * .86 + i * px * 1.04));
     });
     y += 290;
