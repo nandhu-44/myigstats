@@ -10,6 +10,6 @@ const about = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity
   <div class="page narrow faq">
     <h1>Questions and answers</h1>
     {FAQ.map(({ q, a }) => <details class="qa"><summary><ChevronRight aria-hidden="true" /><h2>{q}</h2></summary><p set:html={a} /></details>)}
-    <p class="muted small">Something else? <a href="https://github.com/nandhu-44/myigstats/issues">Ask on GitHub</a>. Questions there are public, so leave out anything private.</p>
+    <p class="muted small">Something else? <a href="https://github.com/nandhu-44/myigstats/discussions">Ask on GitHub</a>. Questions there are public, so leave out anything private.</p>
   </div>
 </Base>
