@@ -34,12 +34,17 @@ const PASSIVE = new Set(["followers"]);
 
 const blank = (year) => ({
   year, counts: { sent: 0, received: 0 }, days: new Map(), months: new Map(), hours: new Uint32Array(168), given: new Map(), people: new Map(), groups: new Map(),
-  emoji: new Map(), tags: new Map(), searches: new Map(), looked: new Map(), reels: 0, posts: 0,
+  emoji: new Map(), tags: new Map(), searches: new Map(), looked: new Map(), words: new Map(), reels: 0, posts: 0,
 });
 
 // Lines Instagram writes itself, which nobody typed.
 const AUTOMATIC = /sent an attachment\.?$|^liked a message$|^reacted .+ to your message|started an? (audio|video) call|missed an? (audio|video) call|(audio|video) call ended|sent a (photo|video|voice message|live location)/i;
 const EMOJI = /\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f)?(?:\u200d\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f)?)*|\p{Regional_Indicator}{2}/gu;
+
+// English words that hold a sentence together and say nothing about the person typing them.
+const FILLER = new Set(`a about after all also am an and any are aren't as at be because been but by can can't could did didn't do does doesn't doing don't done for from get got had has have haven't he her here him his how i i'll i'm i've if in into is isn't it it's its just me my no not now of off on one only or our out over she so some than that that's the their them then there there's these they they're this those to too up us was wasn't we we're were what what's when where which who why will with won't would wouldn't yes you you're your yours im dont cant thats ill ive ur`.split(" "));
+/** The words in a message, without links, numbers, single letters or filler. */
+export const wordsIn = (text) => (text.replace(/https?:\/\/\S+|@[\w.]+/g, " ").toLowerCase().replace(/’/g, "'").match(/\p{L}[\p{L}\p{M}']*/gu) || []).map((w) => w.replace(/'+$/, "")).filter((w) => w.length > 1 && w.length <= 30 && !FILLER.has(w));
 
 /** What there is to read, as lists of about the same amount of work: [{ds}] or [{t}]. */
 export function shareJobs(archive, n) {
@@ -130,7 +135,10 @@ export async function gatherPart(archive, jobs, { onProgress = () => {}, stopped
           if (r.by === me && me !== null) bump(b.emoji, r.emoji);
           else if (mine && r.by) { const chat = group ? direct.get(r.by) : t; if (chat || !isPlaceholder(r.by)) person(chat, r.by).reactions++; }
         }
-        if (mine && m.text && !AUTOMATIC.test(m.text)) for (const e of m.text.match(EMOJI) || []) bump(b.emoji, e);
+        if (mine && m.text && !AUTOMATIC.test(m.text)) {
+          for (const e of m.text.match(EMOJI) || []) bump(b.emoji, e);
+          if (!m.call) for (const w of wordsIn(m.text)) bump(b.words, w);
+        }
       }
     }
   }
@@ -148,7 +156,7 @@ const addMaps = (into, from, add = (x, y) => (x || 0) + y) => { for (const [k, v
 const addNumbers = (x, y) => { for (const k in y) if (typeof y[k] === "number") x[k] = (x[k] || 0) + y[k]; return x; };
 function addYear(a, b) {
   addNumbers(a.counts, b.counts); a.reels += b.reels; a.posts += b.posts; b.hours.forEach((n, i) => { a.hours[i] += n; });
-  for (const k of ["days", "months", "emoji", "tags", "searches", "looked"]) addMaps(a[k], b[k]);
+  for (const k of ["days", "months", "emoji", "tags", "searches", "looked", "words"]) addMaps(a[k], b[k]);
   addMaps(a.given, b.given, addNumbers);
   addMaps(a.people, b.people, (x, y) => { addMaps(x.days, y.days); return addNumbers(x, y); });
   addMaps(a.groups, b.groups);
@@ -195,7 +203,7 @@ function summarize(b) {
     busiest: busiest || null, streak: longestRun(b.days.keys()), reels: b.reels, posts: b.posts, searches: top(b.searches, 8), looked: top(b.looked, 200), groupShare: n("sent") ? groups.reduce((x, g) => x + g.mine, 0) / n("sent") : 0,
     supporters: people.filter((p) => p.support > 0).sort((x, y) => y.support - x.support), closest: people.filter((p) => p.sent && p.received).sort((x, y) => y.both - x.both),
     supported: [...b.given].map(([name, g]) => ({ name, ...g })).sort((x, y) => y.total - x.total),
-    groups, emoji: top(b.emoji), tags: top(b.tags, 12),
+    groups, emoji: top(b.emoji), tags: top(b.tags, 12), words: top(b.words, 100).filter(([, n]) => n >= 5),
   };
 }
 
@@ -298,7 +306,8 @@ export function slides(s, { before, data = {}, social = null, hide = false, skip
   const lead1 = a.best || a.list[0];
   if (lead1) out.push({ id: "people", tone: "cobalt", title: a.best ? "Your best friend" : lead1.title, big: nm(lead1.name), text: lead1.why, list: a.list.filter((x) => x !== lead1).slice(0, 5).map((x) => [x.title, nm(x.name)]), note: "Worked out from your one-to-one chats." });
   if (a.style) out.push({ id: "texting", tone: "paper", title: "How you text", big: pct(a.style.quick), text: "of your replies went out within 5 minutes.",
-    list: [["Conversations you started", pct(a.style.started)], a.style.doubles > 0 && ["Double texts", fmt(a.style.doubles)], a.style.fastest && ["Fastest replies go to", nm(a.style.fastest.name)]].filter(Boolean) });
+    list: [["Conversations you started", pct(a.style.started)], a.style.doubles > 0 && ["Double texts", fmt(a.style.doubles)], a.style.fastest && ["Fastest replies go to", nm(a.style.fastest.name)]].filter(Boolean),
+    tags: s.words.length ? { label: "Your most used words", list: s.words.slice(0, 8).map(([w]) => nm(w)) } : null });
   if (a.crush || a.peek) {
     const who = (x) => (hide || !reveal ? hideName(x) : x), first = a.crush ? who(a.crush.name) : who(`@${a.peek.name}`);
     out.push({ id: "crush", tone: "plum", secret: true, title: a.crush ? "Down bad (our guess)" : "You keep checking", big: first, text: a.crush ? a.crush.why : a.peek.why,

@@ -66,6 +66,7 @@ export function Wrapped({ archive, route, saved, viewId }) {
         <Ranking title="Your biggest supporters" rows={s.supporters} name={(p) => p.name} href={(p) => p.key && to("messages", p.key)} value={(p) => p.support} detail={supportText} note="Counts messages people sent you and reactions to yours. Instagram's export doesn't include who liked or commented on your posts." empty="No messages to you in this period." />
         <Ranking title="Who you support most" rows={s.supported} name={(g) => `@${g.name}`} href={(g) => to("who", g.name)} value={(g) => g.total} detail={givenText} note="Counts your likes, comments, story replies and saves." empty="No likes or comments in this period." />
         <Ranking title="Closest chats" rows={s.closest} name={(p) => p.name} href={(p) => to("messages", p.key)} value={(p) => p.both} detail={(p) => `You ${fmt(p.sent)}, them ${fmt(p.received)}, on ${plural(p.days, "day")}`} empty="No two-way chats in this period." />
+        <Ranking title="Your most used words" rows={s.words} name={([w]) => w} href={() => null} value={([, n]) => n} detail={() => null} note="From the messages you sent, leaving out words like “the” and “and”." empty="Not enough messages of yours in this period." />
         <Ranking title="Group chats" rows={s.groups} name={(g) => g.title} href={(g) => to("messages", g.key)} value={(g) => g.total} detail={(g) => `${fmt(g.mine)} from you`} empty="No group chats in this period." />
       </div>
       {playing && <Player story={story} shareable={shareable} onReveal={() => setReveal(true)} revealed={reveal} year={key} periods={periods} onYear={(k) => { location.hash = to("wrapped", k); }} hide={hide} onHide={setHide} onClose={() => setPlaying(false)} />}
@@ -102,7 +103,7 @@ function Awards({ won, hide, reveal, onReveal, include, onInclude, left, onSkip 
 function Ranking({ title, rows, name, href, value, detail, note, empty }) {
   return (
     <Panel title={title}>
-      {rows.length ? <ol className="rank" tabIndex={0} aria-label={title}>{rows.slice(0, 100).map((r, i) => <li key={i}><span className="pos">{i + 1}</span><div>{href(r) ? <a href={href(r)}>{name(r)}</a> : <b>{name(r)}</b>}<small>{detail(r)}</small></div><span>{fmt(value(r))}</span></li>)}</ol> : <p className="muted small">{empty}</p>}
+      {rows.length ? <ol className="rank" tabIndex={0} aria-label={title}>{rows.slice(0, 100).map((r, i) => <li key={i}><span className="pos">{i + 1}</span><div>{href(r) ? <a href={href(r)}>{name(r)}</a> : <b>{name(r)}</b>}{detail(r) && <small>{detail(r)}</small>}</div><span>{fmt(value(r))}</span></li>)}</ol> : <p className="muted small">{empty}</p>}
       {note && <p className="muted small own">{note}</p>}
     </Panel>
   );

@@ -7,7 +7,7 @@ import { analyze, compare, parseConnections, sameLists, usernameFromHref } from 
 import { createHandlers } from "../api/visit.mjs";
 import { pageOnly } from "../src/lib/analytics.js";
 import { demoExport } from "../src/lib/demo.js";
-import { archetype, finishGather, gather, gatherPart, HIDDEN, hideName, kindOfList, oddest, pieces, shareJobs, slides, trim } from "../src/lib/wrapped.js";
+import { archetype, finishGather, gather, gatherPart, wordsIn, HIDDEN, hideName, kindOfList, oddest, pieces, shareJobs, slides, trim } from "../src/lib/wrapped.js";
 import { awards } from "../src/lib/awards.js";
 import { shades } from "../src/lib/shades.js";
 import { facets, highlight, monthsIn, narrow, searchAll, terms } from "../src/lib/search.js";
@@ -567,4 +567,13 @@ test("people awards: who gets what, and nothing from too little", async () => {
   // Covered until asked for, and covered again when names are hidden.
   const slide = (o) => slides(y, o).find((s) => s.id === "crush");
   assert.ok(slide({}).secret && slide({}).big === HIDDEN && slide({ reveal: true }).big === "Cy" && slide({ reveal: true, hide: true }).big === HIDDEN);
+});
+
+test("most used words: yours, without links or filler", async () => {
+  assert.deepStrictEqual(wordsIn("I'm SO done, machane!! see https://x.example/a @some.one at 5 pm… പോടാ don’t"), ["machane", "see", "pm", "പോടാ"]);
+  const msg = (sender_name, content, i) => ({ sender_name, content, timestamp_ms: new Date(2025, 0, 1, 12, i).getTime() });
+  const messages = [...Array.from({ length: 6 }, (_, i) => msg("Me", "scene machane", i)), ...Array.from({ length: 30 }, (_, i) => msg("Ann", "theirs", i)), msg("Me", "rare", 40)];
+  const a = await scan(file("personal_information/personal_information.json", JSON.stringify({ profile_user: [{ string_map_data: { Username: { value: "me.self" }, Name: { value: "Me" } } }] })),
+    file("your_instagram_activity/messages/inbox/ann_1/message_1.json", JSON.stringify({ participants: [{ name: "Ann" }, { name: "Me" }], title: "Ann", messages })));
+  assert.deepStrictEqual((await gather(a)).of.get(2025).words, [["machane", 6], ["scene", 6]]);
 });
