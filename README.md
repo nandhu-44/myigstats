@@ -27,7 +27,7 @@
 
 - **Wrapped:** a story for every year and for all time, to share as pictures or as an MP4 video with music, with a switch to hide
   names
-- **People awards:** your best friend, reel dealer, 3 AM friend and more, how you text and your most used words, and a covered guess at a crush
+- **People awards:** your best friend, reel dealer, 3 AM friend and more, how you text and your most used words, and your secret crush, hidden until you reveal it
 - **Followers:** who unfollowed you, who doesn't follow you back, and which of them are famous
 - **Messages:** every chat with search, media, links and stats
 - **Activity:** likes, comments, posts, stories, searches, ads and logins, by day, month and year

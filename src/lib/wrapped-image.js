@@ -22,7 +22,7 @@ export const FORMATS = {
   post: { name: "Post", hint: "Instagram posts and carousels", width: 1080, height: 1350, scale: .84, top: 90, bottom: 90 },
   square: { name: "Square", hint: "WhatsApp chats, profile grids, X", width: 1080, height: 1080, scale: .7, top: 80, bottom: 80 },
 };
-const PAD = 96, FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
+const PAD = 96, FONT = '"Schibsted Grotesk Variable", system-ui, sans-serif, "Segoe UI Symbol", "Segoe UI Historic", "Cambria Math", "Noto Sans Symbols 2", "Noto Sans Math", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
 
 const SITE = "myigstats.vercel.app";
 

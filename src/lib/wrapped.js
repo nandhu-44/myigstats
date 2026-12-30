@@ -3,7 +3,7 @@
 import { accountOf, dayOf, headline, isPlaceholder, loadDataset, loadThread, monthOf } from "./archive.js";
 import { awards } from "./awards.js";
 import { HIDDEN } from "./slide.js";
-import { compact, fmt, fmtDayNumber, fmtMonth, plural } from "./format.js";
+import { compact, fmt, fmtDayNumber, fmtMonth, plain, plural } from "./format.js";
 
 export { HIDDEN, pieces, trim } from "./slide.js";
 
@@ -42,9 +42,9 @@ const AUTOMATIC = /sent an attachment\.?$|^liked a message$|^reacted .+ to your 
 const EMOJI = /\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f)?(?:\u200d\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f)?)*|\p{Regional_Indicator}{2}/gu;
 
 // English words that hold a sentence together and say nothing about the person typing them.
-const FILLER = new Set(`a about after all also am an and any are aren't as at be because been but by can can't could did didn't do does doesn't doing don't done for from get got had has have haven't he her here him his how i i'll i'm i've if in into is isn't it it's its just me my no not now of off on one only or our out over she so some than that that's the their them then there there's these they they're this those to too up us was wasn't we we're were what what's when where which who why will with won't would wouldn't yes you you're your yours im dont cant thats ill ive ur`.split(" "));
+const FILLER = new Set(`a about after all also am an and any are aren't as at be because been but by can can't could did didn't do does doesn't doing don't done for from get got had has have haven't he her here him his how i i'll i'm i've if in into is isn't it it's its just me my no not now of off on one only or our out over she so some than that that's the their them then there there's these they they're this those to too up us was wasn't we we're were what what's when where which who why will with won't would wouldn't yes you you're your yours im dont cant thats ill ive ur ok okay yeah yea yep nah nope oh uh um hm hmm like know think really good well right going want very much even still back come make take see say said gonna wanna gotta youre didnt doesnt isnt wasnt werent theyre heres theres whats lets wouldnt couldnt shouldnt havent hasnt wont ya ye`.split(" "));
 /** The words in a message, without links, numbers, single letters or filler. */
-export const wordsIn = (text) => (text.replace(/https?:\/\/\S+|@[\w.]+/g, " ").toLowerCase().replace(/’/g, "'").match(/\p{L}[\p{L}\p{M}']*/gu) || []).map((w) => w.replace(/'+$/, "")).filter((w) => w.length > 1 && w.length <= 30 && !FILLER.has(w));
+export const wordsIn = (text) => (text.normalize("NFKC").replace(/https?:\/\/\S+|@[\w.]+/g, " ").toLowerCase().replace(/’/g, "'").match(/\p{L}[\p{L}\p{M}']*/gu) || []).map((w) => w.replace(/'+$/, "")).filter((w) => w.length > 1 && w.length <= 30 && !FILLER.has(w));
 
 /** What there is to read, as lists of about the same amount of work: [{ds}] or [{t}]. */
 export function shareJobs(archive, n) {
@@ -158,7 +158,7 @@ function addYear(a, b) {
   addNumbers(a.counts, b.counts); a.reels += b.reels; a.posts += b.posts; b.hours.forEach((n, i) => { a.hours[i] += n; });
   for (const k of ["days", "months", "emoji", "tags", "searches", "looked", "words"]) addMaps(a[k], b[k]);
   addMaps(a.given, b.given, addNumbers);
-  addMaps(a.people, b.people, (x, y) => { addMaps(x.days, y.days); return addNumbers(x, y); });
+  addMaps(a.people, b.people, (x, y) => { addMaps(x.days, y.days); const longest = Math.max(x.longest || 0, y.longest || 0); return Object.assign(addNumbers(x, y), { longest }); });
   addMaps(a.groups, b.groups);
   return a;
 }
@@ -270,7 +270,9 @@ function age(since, now) {
  *   skip: people left out of the awards    reveal: show the names on the crush slide, which is marked `secret`
  */
 export function slides(s, { before, data = {}, social = null, hide = false, skip, reveal = false, now = Date.now() } = {}) {
-  const all = s.year === "all", n = (k) => s.counts[k] || 0, nm = (x) => (hide ? hideName(x) : x);
+  const all = s.year === "all", n = (k) => s.counts[k] || 0, nm = (x) => (hide ? hideName(x) : plain(x));
+  // A word is only covered if it's part of someone's name. The rest say nothing about who.
+  const names = new Set((hide ? [...s.closest, ...s.supporters, ...s.groups, ...s.supported] : []).flatMap((p) => plain(p.name ?? p.title).toLowerCase().match(/\p{L}[\p{L}\p{M}']*/gu) || []));
   const out = [], day = (d) => (all ? fmtDayNumber(d) : fmtDayNumber(d).replace(/, \d{4}$/, "")), month = (m) => (all ? fmtMonth(m) : new Date(2000, m % 12, 1).toLocaleDateString("en-US", { month: "long" }));
   // Someone who can still be named leads. A deleted account ahead of them is mentioned, not hidden.
   const lead = (list) => { const p = list.find((x) => !x.gone) || list[0], i = list.indexOf(p); return [p, i > 0 ? `Not counting ${plural(i, "deleted account")} with more messages.` : ""]; };
@@ -304,14 +306,14 @@ export function slides(s, { before, data = {}, social = null, hide = false, skip
   // Who's who, how you text, and a guess that's kept covered until asked for.
   const a = awards(s, { before, mutual: social?.mutual, blocked: data.blocked, skip });
   const lead1 = a.best || a.list[0];
-  if (lead1) out.push({ id: "people", tone: "cobalt", title: a.best ? "Your best friend" : lead1.title, big: nm(lead1.name), text: lead1.why, list: a.list.filter((x) => x !== lead1).slice(0, 5).map((x) => [x.title, nm(x.name)]), note: "Worked out from your one-to-one chats." });
+  if (lead1) out.push({ id: "people", tone: "cobalt", title: a.best ? "Your best friend" : lead1.title, big: nm(lead1.name), text: lead1.why, list: a.list.filter((x) => x !== lead1).slice(0, 5).map((x) => [x.title, nm(x.name)]), note: "From your 1-on-1 DMs." });
   if (a.style) out.push({ id: "texting", tone: "paper", title: "How you text", big: pct(a.style.quick), text: "of your replies went out within 5 minutes.",
     list: [["Conversations you started", pct(a.style.started)], a.style.doubles > 0 && ["Double texts", fmt(a.style.doubles)], a.style.fastest && ["Fastest replies go to", nm(a.style.fastest.name)]].filter(Boolean),
-    tags: s.words.length ? { label: "Your most used words", list: s.words.slice(0, 8).map(([w]) => nm(w)) } : null });
+    tags: s.words.length ? { label: "Your most used words", list: s.words.slice(0, 8).map(([w]) => (names.has(w) ? HIDDEN : w)) } : null });
   if (a.crush || a.peek) {
-    const who = (x) => (hide || !reveal ? hideName(x) : x), first = a.crush ? who(a.crush.name) : who(`@${a.peek.name}`);
-    out.push({ id: "crush", tone: "plum", secret: true, title: a.crush ? "Down bad (our guess)" : "You keep checking", big: first, text: a.crush ? a.crush.why : a.peek.why,
-      list: a.crush && a.peek ? [["You keep checking", who(`@${a.peek.name}`)]] : [], note: "A guess from your side only. It says nothing about how they feel." });
+    const who = (x) => (hide || !reveal ? hideName(x) : plain(x)), c = a.crush;
+    out.push({ id: "crush", tone: "plum", secret: true, title: c ? "Secret crush" : "Living rent-free", big: who(c ? c.name : `@${a.peek.name}`), text: c ? c.why : a.peek.why,
+      list: c ? [["Chats you started", pct(c.began), c.began], ["Messages you sent", pct(c.sent), c.sent], a.peek && ["Living rent-free", who(`@${a.peek.name}`)]].filter(Boolean) : [], note: "Just the numbers talking." });
   }
 
   // 3. Clock
@@ -334,14 +336,23 @@ export function slides(s, { before, data = {}, social = null, hide = false, skip
   else if (s.tags.length > 2) out.push({ id: "into", tone: "rose", title: all ? "What you're into" : `What you were into in ${s.year}`, big: `#${tag[0]}`, text: `On ${plural(tag[1], "post")} you liked or saved.`, list: s.tags.slice(1, 6).map(([x, c]) => [`#${x}`, fmt(c), c / tag[1]]), note: "" });
   else if (s.emoji.length > 2) out.push({ id: "emoji", tone: "rose", title: all ? "Your emoji" : `Your emoji of ${s.year}`, big: emoji[0], text: `Used ${plural(emoji[1], "time")} in your messages and reactions.`, list: s.emoji.slice(1, 6).map(([x, c]) => [x, fmt(c), c / emoji[1]]), note: "" });
 
-  // 6. Reality check
-  if (social) {
+  // 6. Reality check: the full counts, and on a year's slide what that year added to them. An export lists who follows
+  // you today and when each of them started, so a year's numbers are those who arrived then and are still here.
+  if (social?.rows && !all) {
+    const { followers, following } = social.rows, inYear = (rows) => (rows || []).filter(([, t]) => t && new Date(t * 1000).getFullYear() === s.year);
+    const gained = inYear(followers), followed = inYear(following), back = followers && new Set(followers.map(([u]) => u));
+    const notBack = back && following ? followed.filter(([u]) => !back.has(u)).length : null;
+    out.push({ id: "reality", tone: "ink", title: `Reality check, ${s.year}`, big: followers ? `+${fmt(gained.length)}` : `+${fmt(followed.length)}`,
+      text: followers ? `${gained.length === 1 ? "follower" : "followers"} from ${s.year} still with you.` : `${followed.length === 1 ? "account" : "accounts"} you followed in ${s.year} and still do.`,
+      stats: [followers && ["Followers", fmt(followers.length)], following && ["Following", fmt(following.length)], social.notBack !== null && ["Not following back", fmt(social.notBack)], social.lost !== null && ["Unfollowed you", fmt(social.lost)]].filter(Boolean),
+      list: [following && [`You followed in ${s.year}`, fmt(followed.length)], notBack !== null && ["Of those, not following back", fmt(notBack)]].filter(Boolean),
+      note: social.lost !== null ? `Unfollows are counted since your export of ${social.since}.` : "" });
+  } else if (social) {
     const { followers, following, notBack, lost, since } = social;
     const joke = notBack === null ? "" : notBack === 0 ? "Everyone you follow follows you back. Suspicious, honestly." : `${plural(notBack, "account")} you follow ${notBack === 1 ? "doesn't" : "don't"} follow you back. Not that anyone's counting.`;
     const ratio = followers && following ? followers / following : null;
     out.push({ id: "reality", tone: "ink", title: "Reality check", big: ratio === null ? fmt(followers ?? following) : ratio >= 1 ? "In demand" : ratio >= .75 ? "Well balanced" : "Generous follower", text: joke,
       stats: [followers !== null && ["Followers", fmt(followers)], following !== null && ["Following", fmt(following)], notBack !== null && ["Not following back", fmt(notBack)], lost !== null ? ["Unfollowed you", fmt(lost)] : n("followers") > 0 && !all ? [`Joined in ${s.year}`, fmt(n("followers"))] : null].filter(Boolean),
-      list: !all && lost !== null && n("followers") > 0 ? [[`Followed you in ${s.year} and stayed`, fmt(n("followers"))]] : null,
       note: lost > 0 ? `${lost === 1 ? "That one" : `Those ${fmt(lost)}`} left since ${since}. Their loss.` : lost === 0 ? `Nobody left since ${since}. Loyal crowd.` : "Open another export later to see who leaves." });
   }
 
@@ -352,7 +363,7 @@ export function slides(s, { before, data = {}, social = null, hide = false, skip
     // Two tiles a row: an odd one out gets a neighbor, unless its text needs the whole row.
     const even = (tiles) => { const last = tiles[tiles.length - 1]; if (tiles.length % 2 === 0 && [...String(last[1])].length <= 16 && s.streak.days > 1) tiles.push(["Longest streak", plural(s.streak.days, "day")]); return tiles; };
     out.push({ id: "end", tone: "ink", title: all ? "My Instagram, all time" : `My ${s.year} on Instagram`, badge: a.badge, bento: even([["Archetype", a.name], ["Interactions", compact(s.total)], ["Peak hour", hourName(s.hour)],
-      who && ["Inner circle", nm(who)], s.supported[0] && ["Top account", nm(`@${s.supported[0].name}`)], s.binge && ["Biggest binge", month(s.binge[0])], social?.followers ? ["Followers", fmt(social.followers)] : ["Active days", fmt(s.active)], odd.length > 2 ? ["Instagram thinks", odd[0]] : s.tags.length > 2 ? ["Into", `#${tag[0]}`] : emoji && ["Top emoji", emoji[0]]].filter(Boolean)) });
+      who && ["Inner circle", nm(who)], s.supported[0] && ["Top account", nm(`@${s.supported[0].name}`)], s.binge && ["Biggest binge", month(s.binge[0])], social?.followers ? ["Followers", !all && n("followers") > 0 ? `${fmt(social.followers)} (+${fmt(n("followers"))})` : fmt(social.followers)] : ["Active days", fmt(s.active)], odd.length > 2 ? ["Instagram thinks", odd[0]] : s.tags.length > 2 ? ["Into", `#${tag[0]}`] : emoji && ["Top emoji", emoji[0]]].filter(Boolean)) });
   }
   return out;
 }

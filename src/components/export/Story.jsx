@@ -51,7 +51,7 @@ const soundOn = () => { try { return localStorage.getItem(SOUND) !== "off"; } ca
 const pictureName = (year, slide, format) => `my-ig-stats-${slug(`${year}-${slide.id}-${format}`)}.png`;
 
 /** `periods` are [[key, name], ...], for the year picker. `hide` leaves out everyone's names. */
-export function Player({ story, shareable = story, revealed, onReveal, year, periods, onYear, hide, onHide, onClose }) {
+export function Player({ story, shareable = story, revealed, onReveal, include, onInclude, year, periods, onYear, hide, onHide, onClose }) {
   const [at, setAt] = useState(0), [way, setWay] = useState("next"), [paused, setPaused] = useState(false), [holding, setHolding] = useState(false), [sound, setSound] = useState(soundOn), [sharing, setSharing] = useState(false), [picking, setPicking] = useState(false), [asking, setAsking] = useState(() => lessMotion() && !motionChoice()), [said, setSaid] = useState("");
   const end = at >= story.length, slide = story[Math.min(at, story.length - 1)], last = end, box = useRef(null), fill = useRef(null), music = useRef(null), stopped = paused || holding || sharing || picking;
   const go = useCallback((d) => { setWay(d > 0 ? "next" : "prev"); setAt((i) => Math.max(0, Math.min(story.length, i + d))); }, [story.length]); // the share screen comes after the last slide
@@ -137,7 +137,9 @@ export function Player({ story, shareable = story, revealed, onReveal, year, per
   };
 
   const tell = (text) => { setSaid(text); setTimeout(() => setSaid((s) => (s === text ? "" : s)), 2600); };
-  const draw = () => drawSlide(slide, "story"), kept = !end && !shareable.includes(slide); // the crush guess stays out of pictures unless asked for
+  const draw = () => drawSlide(slide, "story"), kept = !end && slide.secret && !revealed && !hide; // nothing to save until it's revealed
+  // Once revealed, the crush slide can be saved by itself. "All slides" and the video leave it out unless asked.
+  const secret = revealed && story.some((x) => x.secret) ? { include, onInclude } : null, singles = story.filter((x) => !x.secret || revealed || hide);
   async function download() { try { const name = pictureName(year, slide, "story"); save(await draw(), name); tell("Saved"); } catch { tell("That didn't work. Try Share instead."); } }
   // Browsers want the picture promised at the moment of the click, not after it's drawn.
   async function copy() { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": draw() })]); tell("Image copied"); } catch { tell("This browser can't copy pictures. Use Download."); } }
@@ -148,7 +150,7 @@ export function Player({ story, shareable = story, revealed, onReveal, year, per
         onEscapeKeyDown={(e) => { if (sharing || picking) { e.preventDefault(); setSharing(false); setPicking(false); } }}>
         <Dialog.Title className="sr">Wrapped, {end ? "share" : `slide ${at + 1} of ${story.length}`}</Dialog.Title>
         <div className={`wrap-stage${holding ? " holding" : ""}`} ref={box} tabIndex={-1}>
-          {end ? <ShareScreen key={String(year)} story={shareable} year={year} hide={hide} onHide={onHide} onAgain={() => { setWay("prev"); setPaused(false); setAt(0); }} /> : <>
+          {end ? <ShareScreen key={String(year)} story={singles} bundle={shareable} secret={secret} year={year} hide={hide} onHide={onHide} onAgain={() => { setWay("prev"); setPaused(false); setAt(0); }} /> : <>
           {/* The old slide keeps its key, so it stays as it is instead of being built again. */}
           <div className="wrap-slide" aria-live="polite">
             {old && old.shown !== shown && <div key={old.shown} ref={leaving} className="wrap-in wrap-old" aria-hidden="true"><Slide slide={old.slide} /></div>}
@@ -174,7 +176,7 @@ export function Player({ story, shareable = story, revealed, onReveal, year, per
             <button type="button" onClick={() => setSharing(true)} disabled={kept}><Share2 aria-hidden="true" />Share</button>
           </div>}
           {!end && slide.secret && !revealed && !hide && !sharing && !picking && <div className="wrap-ask secret" role="group" aria-label="Covered names">
-            <span>Covered, in case someone's looking.</span><button type="button" onClick={() => { setPaused(true); onReveal(); box.current.focus(); }}>Show who</button>
+            <span>Hidden — tap to reveal</span><button type="button" onClick={() => { setPaused(true); onReveal(); box.current.focus(); }}>Reveal</button>
           </div>}
           {asking && !(slide.secret && !revealed) && !end && !sharing && !picking && <div className="wrap-ask" role="group" aria-label="Animations">
             <span>Animations are off on this device.</span><button type="button" onClick={() => { chooseMotion(true); setAsking(false); box.current.focus(); }}>Turn on</button><button type="button" aria-label="Keep them off" onClick={() => { chooseMotion(false); setAsking(false); box.current.focus(); }}><X size={16} aria-hidden="true" /></button>
@@ -184,7 +186,7 @@ export function Player({ story, shareable = story, revealed, onReveal, year, per
             <div className="wrap-shade" onClick={() => setPicking(false)} />
             <div className="wrap-years" role="group" aria-label="Year">{periods.map(([k, name]) => <button key={k} type="button" autoFocus={k === year} aria-pressed={k === year} onClick={() => { setPicking(false); if (k !== year) { setAt(0); setWay("next"); onYear(String(k)); } box.current.focus(); }}>{name}</button>)}</div>
           </>}
-          {sharing && <ShareSheet story={shareable} at={shareable.indexOf(slide)} year={year} hide={hide} onHide={onHide} onClose={() => { setSharing(false); box.current.focus(); }} />}
+          {sharing && <ShareSheet story={story} bundle={shareable} secret={secret} at={at} year={year} hide={hide} onHide={onHide} onClose={() => { setSharing(false); box.current.focus(); }} />}
         </div>
         <button type="button" className="wrap-go prev" aria-label="Previous" disabled={!at || sharing || picking} onClick={() => go(-1)}><ChevronLeft size={24} /></button>
         <button type="button" className="wrap-go next" aria-label="Next" disabled={end || sharing || picking} onClick={() => go(1)}><ChevronRight size={24} /></button>
@@ -197,17 +199,17 @@ const SAMPLE = typeof File === "function" ? new File([""], "a.png", { type: "ima
 const canShare = (files) => typeof navigator.canShare === "function" && navigator.canShare({ files });
 
 /** Size, names and the buttons, for the chosen slides. `children` go above them, and `aside` next to the names. */
-function ShareControls({ story, picked, year, hide, onHide, aside, children }) {
+function ShareControls({ story, bundle, secret, picked, year, hide, onHide, aside, children }) {
   const [format, setFormat] = useState("story"), [music, setMusic] = useState(true), [files, setFiles] = useState(null), [done, setDone] = useState(""), [error, setError] = useState("");
   const f = FORMATS[format], all = picked === "all", app = canShare([SAMPLE]);
-  const chosen = all ? story : [story[picked]], get = async () => { const out = []; for (const s of chosen) out.push(new File([await drawSlide(s, format)], `${all ? `${story.indexOf(s) + 1}-` : ""}${pictureName(year, s, format)}`, { type: "image/png" })); return out; };
+  const chosen = all ? bundle : [story[picked]], get = async () => { const out = []; for (const s of chosen) out.push(new File([await drawSlide(s, format)], `${all ? `${bundle.indexOf(s) + 1}-` : ""}${pictureName(year, s, format)}`, { type: "image/png" })); return out; };
   // Drawn ahead of time, since browsers only allow sharing right after a click. The one that's picked goes first.
   useEffect(() => {
     let live = true;
     setFiles(null); setDone(""); setError("");
     get().then((out) => live && setFiles(out)).catch((e) => live && setError(e.message));
     return () => { live = false; };
-  }, [format, picked, story]);
+  }, [format, picked, story, bundle]);
   const act = (job, text) => async () => { setError(""); setDone(""); try { await job(); setDone(text); } catch (e) { if (e.name !== "AbortError") setError("That didn't work in this browser. Try Download instead."); } };
   const share = act(() => navigator.share({ files }), ""), copy = act(() => navigator.clipboard.write([new ClipboardItem({ "image/png": drawSlide(story[picked], format) })]), "Image copied");
   const keep = act(async () => { const files = await get(); if (files.length === 1) save(files[0], files[0].name); else await saveZip(files.map((x) => ({ path: x.name, modified: new Date(), raw: () => looseRaw(x) })), `my-ig-stats-${year}-${format}`); }, all ? "Saved as a ZIP." : "Saved.");
@@ -215,14 +217,15 @@ function ShareControls({ story, picked, year, hide, onHide, aside, children }) {
     <>
       {children}
       <div className="ws-row"><label className="ws-hide"><input type="checkbox" checked={hide} onChange={(e) => onHide(e.target.checked)} />Hide names</label>{aside}</div>
+      {secret && <div className="ws-row"><label className="ws-hide"><input type="checkbox" checked={secret.include} onChange={(e) => secret.onInclude(e.target.checked)} />Include secret crush</label></div>}
       <div className="ws-pick">{Object.entries(FORMATS).map(([k, x]) => <button key={k} type="button" aria-pressed={k === format} onClick={() => setFormat(k)}><i style={{ aspectRatio: `${x.width} / ${x.height}` }} /><b>{x.name}</b></button>)}</div>
       <p>{f.width} × {f.height}. For {f.hint}.</p>
       <div className="ws-acts">
         {app && <button type="button" className="strong" aria-disabled={!files} onClick={files ? share : undefined}><Share2 size={17} aria-hidden="true" />Send to an app</button>}
-        <button type="button" className={app ? "" : "strong"} onClick={keep}><Download size={17} aria-hidden="true" />{all ? `Download all ${story.length}` : "Download"}</button>
+        <button type="button" className={app ? "" : "strong"} onClick={keep}><Download size={17} aria-hidden="true" />{all ? `Download all ${bundle.length}` : "Download"}</button>
         {!all && typeof ClipboardItem === "function" && <button type="button" onClick={copy}><Copy size={17} aria-hidden="true" />Copy image</button>}
       </div>
-      <Video key={`${format}-${music}`} {...{ story, year, format, music, setMusic }} />
+      <Video key={`${format}-${music}`} {...{ story: bundle, year, format, music, setMusic }} />
       <p role="status">{error || done}</p>
     </>
   );
@@ -258,14 +261,14 @@ function Video({ story, year, format, music, setMusic }) {
 }
 
 /** Over a slide: share that one, or all of them. */
-function ShareSheet({ story, at, year, hide, onHide, onClose }) {
+function ShareSheet({ story, bundle, secret, at, year, hide, onHide, onClose }) {
   const [picked, setPicked] = useState(at), first = useRef(null);
   useEffect(() => { first.current.focus(); }, []);
   return (
     <div className="wrap-share" role="group" aria-label="Share">
       <div className="ws-head"><strong>Share</strong><button type="button" ref={first} onClick={onClose} aria-label="Close sharing"><X size={20} /></button></div>
-      <ShareControls {...{ story, picked, year, hide, onHide }}>
-        <div className="ws-pick two"><button type="button" aria-pressed={picked !== "all"} onClick={() => setPicked(at)}>This slide</button><button type="button" aria-pressed={picked === "all"} onClick={() => setPicked("all")}>All {story.length} slides</button></div>
+      <ShareControls {...{ story, bundle, secret, picked, year, hide, onHide }}>
+        <div className="ws-pick two"><button type="button" aria-pressed={picked !== "all"} onClick={() => setPicked(at)}>This slide</button><button type="button" aria-pressed={picked === "all"} onClick={() => setPicked("all")}>All {bundle.length} slides</button></div>
       </ShareControls>
     </div>
   );
@@ -283,15 +286,17 @@ function Thumb({ slide }) {
 }
 
 /** The last screen of the story: every slide in miniature, to pick one or all and send them off. */
-function ShareScreen({ story, year, hide, onHide, onAgain }) {
-  const [picked, setPicked] = useState(story.length - 1), row = useRef(null);
+function ShareScreen({ story, bundle, secret, year, hide, onHide, onAgain }) {
+  // By id, since covering or revealing the crush slide moves the others along.
+  const [choice, setPicked] = useState(story.at(-1).id), row = useRef(null);
+  const found = story.findIndex((s) => s.id === choice), picked = choice === "all" ? "all" : found < 0 ? story.length - 1 : found;
   // The last slide is picked at first. Its picture only has a size once it's laid out, so wait for that before scrolling to it.
   useEffect(() => { const f = requestAnimationFrame(() => row.current.lastElementChild?.scrollIntoView({ inline: "end", block: "nearest" })); return () => cancelAnimationFrame(f); }, []);
   return (
     <div className="wrap-share full" role="group" aria-label="Share your Wrapped">
       <div className="ws-head"><strong>{year === "all" ? "Share your Wrapped" : `Share your ${year}`}</strong><button type="button" className="again" onClick={onAgain}><RotateCcw size={16} aria-hidden="true" />Watch again</button></div>
-      <ShareControls {...{ story, picked, year, hide, onHide }} aside={<button type="button" className="ws-all" aria-pressed={picked === "all"} onClick={() => setPicked(picked === "all" ? story.length - 1 : "all")}>{picked === "all" ? <Check size={16} aria-hidden="true" /> : null}{picked === "all" ? `All ${story.length} slides picked` : `Pick all ${story.length} slides`}</button>}>
-        <div className="ws-thumbs" ref={row}>{story.map((s, i) => <button key={s.id} type="button" aria-pressed={picked === i || picked === "all"} aria-label={s.title} onClick={() => setPicked(i)}><Thumb slide={s} /></button>)}</div>
+      <ShareControls {...{ story, bundle, secret, picked, year, hide, onHide }} aside={<button type="button" className="ws-all" aria-pressed={picked === "all"} onClick={() => setPicked(picked === "all" ? story.at(-1).id : "all")}>{picked === "all" ? <Check size={16} aria-hidden="true" /> : null}{picked === "all" ? `All ${bundle.length} slides picked` : `Pick all ${bundle.length} slides`}</button>}>
+        <div className="ws-thumbs" ref={row}>{story.map((s, i) => <button key={s.id} type="button" aria-pressed={picked === i || (picked === "all" && bundle.includes(s))} aria-label={s.title} onClick={() => setPicked(s.id)}><Thumb slide={s} /></button>)}</div>
       </ShareControls>
     </div>
   );

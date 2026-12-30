@@ -2,7 +2,7 @@
 import { Play } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { analyze, compare } from "../../lib/export-lib.js";
-import { fmt, fmtDate, plural } from "../../lib/format.js";
+import { fmt, fmtDate, plain, plural } from "../../lib/format.js";
 import { savedDate } from "../../lib/saved.js";
 import { awards } from "../../lib/awards.js";
 import { archetype, givenText, slides, supportText } from "../../lib/wrapped.js";
@@ -19,7 +19,7 @@ function socialOf(saved, viewId) {
   const i = saved.findIndex((x) => x.id === viewId), snap = saved[i < 0 ? saved.length - 1 : i], prev = saved[(i < 0 ? saved.length - 1 : i) - 1];
   if (!snap) return null;
   const follows = new Set((snap.followers || []).map(([u]) => u));
-  return { mutual: new Set((snap.following || []).map(([u]) => u).filter((u) => follows.has(u))), followers: snap.hasFollowers ? snap.followers.length : null, following: snap.hasFollowing ? snap.following.length : null, notBack: snap.hasFollowers && snap.hasFollowing ? analyze(snap).notFollowingBack.length : null,
+  return { rows: { followers: snap.hasFollowers ? snap.followers : null, following: snap.hasFollowing ? snap.following : null }, mutual: new Set((snap.following || []).map(([u]) => u).filter((u) => follows.has(u))), followers: snap.hasFollowers ? snap.followers.length : null, following: snap.hasFollowing ? snap.following.length : null, notBack: snap.hasFollowers && snap.hasFollowing ? analyze(snap).notFollowingBack.length : null,
     lost: prev?.hasFollowers && snap.hasFollowers ? compare(prev, snap).lost.length : null, since: prev ? fmtDate(savedDate(prev) / 1000) : "" };
 }
 
@@ -56,29 +56,29 @@ export function Wrapped({ archive, route, saved, viewId }) {
           <p className="muted">{s.total > 0 && `${archetype(s).name}. `}{plural(s.total, "interaction")} on {plural(s.active, "day")}.</p>
           <div className="toolbar"><Btn kind="primary" size="3" onClick={() => setPlaying(true)}><Play size={18} aria-hidden="true" />Play the story</Btn></div>
           <label className="check"><input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />Hide names in the story and its pictures</label>
-          {lessMotion() && <label className="check"><input type="checkbox" checked={!calm()} onChange={(e) => { chooseMotion(e.target.checked); setMotion((n) => n + 1); }} />Play animations, even though they're off on this device</label>}
+          {lessMotion() && <label className="check"><input type="checkbox" checked={!calm()} onChange={(e) => { chooseMotion(e.target.checked); setMotion((n) => n + 1); }} />Enable animations (overrides device setting)</label>}
           <p className="small">Like it? <a href="https://www.instagram.com/_nandhu_kn/" target="_blank" rel="noopener noreferrer">Follow @_nandhu_kn on Instagram</a></p>
           <p className="muted small">Made in your browser. Nothing is posted or sent unless you share a picture yourself.</p>
         </div>
       </section>
       <Awards won={won} hide={hide} reveal={reveal} onReveal={setReveal} include={include} onInclude={setInclude} left={skip.size} onSkip={(id) => setSkip(id ? new Set([...skip, id]) : new Set())} />
       <div className="cols">
-        <Ranking title="Your biggest supporters" rows={s.supporters} name={(p) => p.name} href={(p) => p.key && to("messages", p.key)} value={(p) => p.support} detail={supportText} note="Counts messages people sent you and reactions to yours. Instagram's export doesn't include who liked or commented on your posts." empty="No messages to you in this period." />
+        <Ranking title="Your biggest supporters" rows={s.supporters} name={(p) => plain(p.name)} href={(p) => p.key && to("messages", p.key)} value={(p) => p.support} detail={supportText} note="Counts messages people sent you and reactions to yours. Instagram's export doesn't include who liked or commented on your posts." empty="No messages to you in this period." />
         <Ranking title="Who you support most" rows={s.supported} name={(g) => `@${g.name}`} href={(g) => to("who", g.name)} value={(g) => g.total} detail={givenText} note="Counts your likes, comments, story replies and saves." empty="No likes or comments in this period." />
-        <Ranking title="Closest chats" rows={s.closest} name={(p) => p.name} href={(p) => to("messages", p.key)} value={(p) => p.both} detail={(p) => `You ${fmt(p.sent)}, them ${fmt(p.received)}, on ${plural(p.days, "day")}`} empty="No two-way chats in this period." />
-        <Ranking title="Your most used words" rows={s.words} name={([w]) => w} href={() => null} value={([, n]) => n} detail={() => null} note="From the messages you sent, leaving out words like “the” and “and”." empty="Not enough messages of yours in this period." />
-        <Ranking title="Group chats" rows={s.groups} name={(g) => g.title} href={(g) => to("messages", g.key)} value={(g) => g.total} detail={(g) => `${fmt(g.mine)} from you`} empty="No group chats in this period." />
+        <Ranking title="Closest chats" rows={s.closest} name={(p) => plain(p.name)} href={(p) => to("messages", p.key)} value={(p) => p.both} detail={(p) => `You ${fmt(p.sent)}, them ${fmt(p.received)}, on ${plural(p.days, "day")}`} empty="No two-way chats in this period." />
+        <Ranking title="Your most used words" rows={s.words} name={([w]) => w} href={() => null} value={([, n]) => n} detail={() => null} note="From your sent messages, excluding common filler words." empty="Not enough messages of yours in this period." />
+        <Ranking title="Group chats" rows={s.groups} name={(g) => plain(g.title)} href={(g) => to("messages", g.key)} value={(g) => g.total} detail={(g) => `${fmt(g.mine)} from you`} empty="No group chats in this period." />
       </div>
-      {playing && <Player story={story} shareable={shareable} onReveal={() => setReveal(true)} revealed={reveal} year={key} periods={periods} onYear={(k) => { location.hash = to("wrapped", k); }} hide={hide} onHide={setHide} onClose={() => setPlaying(false)} />}
+      {playing && <Player story={story} shareable={shareable} onReveal={() => setReveal(true)} revealed={reveal} include={include} onInclude={setInclude} year={key} periods={periods} onYear={(k) => { location.hash = to("wrapped", k); }} hide={hide} onHide={setHide} onClose={() => setPlaying(false)} />}
     </>
   );
 }
 
 function Awards({ won, hide, reveal, onReveal, include, onInclude, left, onSkip }) {
-  const secret = won.crush || won.peek, show = (name) => (hide ? "Hidden" : name);
+  const secret = won.crush || won.peek, show = (name) => (hide ? "Hidden" : plain(name));
   const row = (a, name, id, href) => (
     <li key={a.title}><div><small>{a.title}</small>{href && !hide ? <a href={href}>{name}</a> : <b>{name}</b>}<small>{a.why}</small></div>
-      <button type="button" className="as-link small" onClick={() => onSkip(id)} aria-label={`Leave ${name} out of the awards`}>Leave out</button></li>
+      <button type="button" className="as-link small" onClick={() => onSkip(id)} aria-label={`Skip ${name}`}>Skip</button></li>
   );
   const list = [won.best, ...won.list].filter(Boolean);
   if (!list.length && !secret && !left) return null;
@@ -89,13 +89,13 @@ function Awards({ won, hide, reveal, onReveal, include, onInclude, left, onSkip 
       {secret && <div className="awards-secret">
         {reveal ? <ul className="awards">
           {won.crush && row(won.crush, show(won.crush.name), won.crush.key, to("messages", won.crush.key))}
-          {won.peek && row({ title: "You keep checking", why: won.peek.why }, show(`@${won.peek.name}`), won.peek.name, to("who", won.peek.name))}
-        </ul> : <p className="muted small">There's also a guess at a crush. It's covered, in case someone's looking.</p>}
-        <p><button type="button" className="as-link" onClick={() => onReveal(!reveal)}>{reveal ? "Cover it again" : "Show who"}</button></p>
-        {reveal && <label className="check"><input type="checkbox" checked={include} onChange={(e) => onInclude(e.target.checked)} />Let pictures and video include it</label>}
+          {won.peek && row({ title: "Living rent-free", why: won.peek.why }, show(`@${won.peek.name}`), won.peek.name, to("who", won.peek.name))}
+        </ul> : <p className="muted small">We also spotted a possible crush. Hidden until you reveal it.</p>}
+        <p><button type="button" className="as-link" onClick={() => onReveal(!reveal)}>{reveal ? "Hide again" : "Reveal"}</button></p>
+        {reveal && <label className="check"><input type="checkbox" checked={include} onChange={(e) => onInclude(e.target.checked)} />Include in exports</label>}
       </div>}
-      {left > 0 && <p className="small"><button type="button" className="as-link" onClick={() => onSkip(null)}>Bring back the people left out ({left})</button></p>}
-      <p className="muted small own">These are worked out from message counts and times, so take them as a bit of fun. Leaving someone out lasts until you close the page.</p>
+      {left > 0 && <p className="small"><button type="button" className="as-link" onClick={() => onSkip(null)}>Reset skipped ({left})</button></p>}
+      <p className="muted small own">Based on your chat counts and reply times. Skipped names reset when you close the page.</p>
     </Panel>
   );
 }

@@ -72,9 +72,9 @@ export function demoExport(now = Date.now()) {
   // Followers. The older list is what the unfollower comparison is made against.
   const names = new Set();
   while (names.size < 640) names.add(nameFor(d));
-  const people = [...names], since = (i) => signup + ((end - signup) * (i + 1)) / 460;
+  const people = [...names], since = (i) => signup + ((end - signup) * (i + 1)) / 405;
   const followers = [...people.slice(0, 400), ...CREATORS.slice(0, 3)].map((u, i) => [u, Math.floor(since(i))]);
-  const following = [...people.slice(130, 520), ...CREATORS, ...FAMOUS].map((u, i) => [u, Math.floor(since(i))]);
+  const following = [...people.slice(130, 520), ...CREATORS, ...FAMOUS].map((u, i) => [u, Math.floor(since((i * 89) % 404))]); // mixed, so each year has some who follow back
   const row = ([u, t]) => ({ title: "", media_list_data: [], string_list_data: [{ href: `https://www.instagram.com/${u}`, value: u, timestamp: t }] });
   const F = "connections/followers_and_following/";
   files[`${F}followers_1.json`] = followers.map(row);

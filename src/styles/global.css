@@ -10,7 +10,7 @@
    those as wide as a digit too, which turns 5,803 into 5 , 803. This file doesn't have that feature, so they stay narrow. */
 @font-face { font-family: "Schibsted Marks"; font-weight: 400 900; src: url("/marks.woff2") format("woff2"); unicode-range: U+2C, U+2E, U+3A; font-display: swap; }
 .radix-themes {
-  --default-font-family: "Schibsted Grotesk Variable", "Schibsted Stand-in", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --default-font-family: "Schibsted Grotesk Variable", "Schibsted Stand-in", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Segoe UI Symbol", "Segoe UI Historic", "Cambria Math", "Noto Sans Symbols 2", "Noto Sans Math", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --sans: var(--default-font-family);
   --figures: "Schibsted Marks", var(--sans);
   --bg: #fafafa; --raised: #ffffff; --fg: #171717; --muted: #636363; --line: #e5e5e5; --surface: #f0f0f0;

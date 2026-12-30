@@ -4,6 +4,8 @@ export const fmt = (n) => (n == null ? "–" : nf.format(n));
 export const signed = (n) => (n == null ? "–" : n > 0 ? `+${nf.format(n)}` : n < 0 ? `−${nf.format(Math.abs(n))}` : "0");
 export const tone = (n) => (n == null || n === 0 ? "flat" : n > 0 ? "up" : "down");
 export const compact = (n) => (Math.abs(n) >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : Math.abs(n) >= 1e4 ? `${+(n / 1e3).toFixed(1)}k` : nf.format(n));
+/** A name with "fancy" letters (𝓐, 🄰, Ａ, 🅰) as ordinary ones, since many devices can only draw those as boxes. */
+export const plain = (s) => String(s).replace(/[\u{1F150}-\u{1F169}\u{1F170}-\u{1F189}]/gu, (c) => String.fromCharCode(65 + ((c.codePointAt(0) - 0x1f150) % 32))).normalize("NFKC");
 export const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 
 export function bytes(n) {

@@ -14,8 +14,8 @@ function leaning(p) {
   const began = p.iStart / starts, sent = p.sent / p.both, quicker = p.myReplies >= 10 && p.theirReplies >= 10 ? p.myQuick / p.myReplies - p.theirQuick / p.theirReplies : 0;
   const score = (began - .5) * 2 + (sent - .5) * 2 + quicker + share(p.late, p.both) * .5;
   if (began <= .5 || score < .25) return null;
-  const why = [`You started ${percent(began)} of your conversations`, sent > .5 && `sent ${percent(sent)} of the messages`, quicker > .1 && "replied faster than they did"].filter(Boolean);
-  return { score: score * Math.log10(p.both), why: `${why.length > 1 ? `${why.slice(0, -1).join(", ")} and ${why.at(-1)}` : why[0]}.` };
+  const why = [`Started ${percent(began)} of chats`, sent > .5 && `sent ${percent(sent)} of messages`, quicker > .1 && "replied faster"].filter(Boolean);
+  return { score: score * Math.log10(p.both), why: `${why.length > 1 ? `${why.slice(0, -1).join(", ")} and ${why.at(-1)}` : why[0]}.`, began, sent };
 }
 
 /**
@@ -55,7 +55,7 @@ export function awards(s, { before = null, mutual = null, blocked = [], skip = n
   const style = replies >= 50 && starts >= 10 ? { quick: sum("myQuick") / replies, started: sum("iStart") / starts, doubles: sum("double"), fastest: fastest && { key: fastest.key, name: fastest.name } } : null;
 
   return {
-    best: friend, list, crush: crush && { id: "crush", title: "Down bad", key: crush.key, name: crush.name, why: lean.get(crush.key).why },
-    peek: seen ? { name: seen.name, why: `You searched for them ${n(seen.times)} times.` } : null, style,
+    best: friend, list, crush: crush && { id: "crush", title: "Down bad", key: crush.key, name: crush.name, why: lean.get(crush.key).why, began: lean.get(crush.key).began, sent: lean.get(crush.key).sent },
+    peek: seen ? { name: seen.name, why: `Searched ${n(seen.times)} times.` } : null, style,
   };
 }

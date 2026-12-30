@@ -9,6 +9,7 @@ import { pageOnly } from "../src/lib/analytics.js";
 import { demoExport } from "../src/lib/demo.js";
 import { archetype, finishGather, gather, gatherPart, wordsIn, HIDDEN, hideName, kindOfList, oddest, pieces, shareJobs, slides, trim } from "../src/lib/wrapped.js";
 import { awards } from "../src/lib/awards.js";
+import { plain } from "../src/lib/format.js";
 import { shades } from "../src/lib/shades.js";
 import { facets, highlight, monthsIn, narrow, searchAll, terms } from "../src/lib/search.js";
 import { audience, fame, personFilters, readWiki, sortPeople } from "../src/lib/accounts.js";
@@ -557,7 +558,7 @@ test("people awards: who gets what, and nothing from too little", async () => {
   assert.strictEqual(got.best.name, "Ann");
   assert.deepStrictEqual(got.list.map((x) => [x.id, x.name]), [["reels", "Bo"], ["comeback", "Dee"]]);
   assert.strictEqual(got.crush.name, "Cy");
-  assert.match(got.crush.why, /You started 100% .* sent 75% .* replied faster/);
+  assert.match(got.crush.why, /^Started 100% of chats, sent 75% of messages and replied faster\.$/);
   assert.strictEqual(got.peek.name, "pal");                                   // not a stranger, not someone you blocked
   assert.ok(got.style.quick > .5 && got.style.doubles === 60);
   const without = awards(y, { skip: new Set([got.crush.key, got.best.key]) });
@@ -570,10 +571,46 @@ test("people awards: who gets what, and nothing from too little", async () => {
 });
 
 test("most used words: yours, without links or filler", async () => {
-  assert.deepStrictEqual(wordsIn("I'm SO done, machane!! see https://x.example/a @some.one at 5 pm… പോടാ don’t"), ["machane", "see", "pm", "പോടാ"]);
+  assert.deepStrictEqual(wordsIn("I'm SO done, machane!! see https://x.example/a @some.one at 5 pm… പോടാ don’t"), ["machane", "pm", "പോടാ"]);
   const msg = (sender_name, content, i) => ({ sender_name, content, timestamp_ms: new Date(2025, 0, 1, 12, i).getTime() });
   const messages = [...Array.from({ length: 6 }, (_, i) => msg("Me", "scene machane", i)), ...Array.from({ length: 30 }, (_, i) => msg("Ann", "theirs", i)), msg("Me", "rare", 40)];
   const a = await scan(file("personal_information/personal_information.json", JSON.stringify({ profile_user: [{ string_map_data: { Username: { value: "me.self" }, Name: { value: "Me" } } }] })),
     file("your_instagram_activity/messages/inbox/ann_1/message_1.json", JSON.stringify({ participants: [{ name: "Ann" }, { name: "Me" }], title: "Ann", messages })));
   assert.deepStrictEqual((await gather(a)).of.get(2025).words, [["machane", 6], ["scene", 6]]);
+});
+
+test("crush slide bars, words covered only when they're names, fancy letters, and longest calls", async () => {
+  const msg = (sender_name, content, t) => ({ sender_name, content, timestamp_ms: t }), D = 86400e3, base = new Date(2025, 0, 1, 12).getTime();
+  const chat = (name, messages) => file(`your_instagram_activity/messages/inbox/c_${[...name][0].codePointAt(0)}/message_1.json`, JSON.stringify({ participants: [{ name: mangled(name) }, { name: "Me" }], title: mangled(name), messages: messages.map((m) => ({ ...m, sender_name: mangled(m.sender_name) })) }));
+  const fancy = "𝓐𝓷𝓾 🅺";
+  const a = await scan(file("personal_information/personal_information.json", JSON.stringify({ profile_user: [{ string_map_data: { Username: { value: "me.self" }, Name: { value: "Me" } } }] })),
+    chat(fancy, Array.from({ length: 60 }, (_, i) => [msg("Me", "anu machane", base + i * D), msg("Me", "scene", base + i * D + 400e3), msg(fancy, "ok", base + i * D + 3600e3), msg("Me", "machane", base + i * D + 3660e3)]).flat()),
+    chat("Bob Stone", Array.from({ length: 30 }, (_, i) => [msg("Me", "stone", base + i * D), msg("Bob Stone", "hey", base + i * D + 60e3)]).flat()));
+  const w = await gather(a), y = w.of.get(2025);
+  const find = (o, id) => slides(y, o).find((s) => s.id === id);
+  const words = find({ hide: true }, "texting").tags.list;
+  assert.deepStrictEqual([words.filter((x) => x === HIDDEN).length, words.includes("machane"), words.includes("scene")], [2, true, true]); // "anu" and "stone"
+  assert.ok(find({}, "texting").tags.list.includes("anu"));
+  const crush = find({ reveal: true }, "crush");
+  if (crush) assert.ok(crush.title === "Secret crush" && crush.list[0][0] === "Chats you started" && crush.list[0][2] > .5 && crush.list[1][0] === "Messages you sent");
+  assert.ok(crush);
+  assert.ok(JSON.stringify(slides(y, { reveal: true })).includes("Anu K") && !JSON.stringify(slides(y, { reveal: true })).includes("𝓐"));
+  assert.strictEqual(plain("Ｆｕｌｌ 🄰🅑"), "Full AB");
+  // The same person from two threads of reading: the longest call is the longer one, not the two added.
+  const person = (calls) => ({ name: "Z", key: "z", sent: 1, received: 1, calls, longest: calls, days: new Map([[20000, 2]]) });
+  const part = (calls) => { const year = { ...structuredClone({ year: "all", counts: {} }), days: new Map([[20000, 2]]), months: new Map(), hours: new Uint32Array(168), given: new Map(), people: new Map([["z", person(calls)]]), groups: new Map(), emoji: new Map(), tags: new Map(), searches: new Map(), looked: new Map(), words: new Map(), reels: 0, posts: 0 }; return { of: new Map([["all", year]]), interests: new Set(), signup: null, blocked: new Set() }; };
+  const [z] = finishGather([part(900), part(600)]).of.get("all").closest;
+  assert.deepStrictEqual([z.calls, z.longest], [1500, 900]);
+});
+
+test("followers in a year's Wrapped are that year's, not today's totals", async () => {
+  const at = (y) => new Date(y, 5, 1).getTime() / 1000, msg = (t) => ({ sender_name: "Ann", content: "hi", timestamp_ms: t * 1000 });
+  const a = await scan(file("your_instagram_activity/messages/inbox/a_1/message_1.json", JSON.stringify({ participants: [{ name: "Ann" }, { name: "Me" }], title: "Ann", messages: [...Array.from({ length: 30 }, () => msg(at(2024))), ...Array.from({ length: 30 }, () => msg(at(2025)))] })));
+  const w = await gather(a), social = { followers: 3, following: 2, notBack: 1, lost: 4, since: "May 1", rows: { followers: [["a", at(2024)], ["b", at(2025)], ["c", at(2025)]], following: [["a", at(2024)], ["z", at(2025)]] } };
+  const slide = (y) => slides(w.of.get(y), { data: w, social }).find((s) => s.id === "reality");
+  assert.deepStrictEqual([slide(2024).big, slide(2025).big], ["+1", "+2"]);
+  assert.deepStrictEqual(slide(2025).stats, [["Followers", "3"], ["Following", "2"], ["Not following back", "1"], ["Unfollowed you", "4"]]); // the full counts
+  assert.deepStrictEqual(slide(2025).list, [["You followed in 2025", "1"], ["Of those, not following back", "1"]]);
+  assert.ok(slide(2025).note.includes("since your export of May 1"));
+  assert.strictEqual(slide("all").title, "Reality check");
 });
