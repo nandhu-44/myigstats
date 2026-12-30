@@ -8,6 +8,7 @@ import { createHandlers } from "../api/visit.mjs";
 import { pageOnly } from "../src/lib/analytics.js";
 import { demoExport } from "../src/lib/demo.js";
 import { archetype, finishGather, gather, gatherPart, HIDDEN, hideName, kindOfList, oddest, pieces, shareJobs, slides, trim } from "../src/lib/wrapped.js";
+import { awards } from "../src/lib/awards.js";
 import { shades } from "../src/lib/shades.js";
 import { facets, highlight, monthsIn, narrow, searchAll, terms } from "../src/lib/search.js";
 import { audience, fame, personFilters, readWiki, sortPeople } from "../src/lib/accounts.js";
@@ -345,7 +346,7 @@ test("wrapped: years, supporters and who you support", async () => {
   assert.deepStrictEqual([y.emoji[0], w.of.get(2024).emoji.length], [["😂", 20], 0]);
   assert.deepStrictEqual([y.counts.sent, y.counts.received, y.hour, y.reels, y.closest[0].name, y.groups[0].title], [11, 85, 23, 25, "Ann", "Crew"]);
   const story = slides(y, { before: w.of.get(2024) }), hidden = JSON.stringify(slides(y, { hide: true }));
-  assert.deepStrictEqual(story.map((s) => s.id), ["footprint", "circle", "clock", "holes", "archetype", "end"]);        // no ads or followers in this one
+  assert.deepStrictEqual(story.map((s) => s.id), ["footprint", "circle", "people", "clock", "holes", "archetype", "end"]);        // no ads or followers in this one
   assert.ok(!/Ann|zed|Crew|Bo\b/.test(hidden));
   assert.deepStrictEqual([hideName("@zed"), hideName("Ann"), hideName("A much longer name")], [`@${HIDDEN}`, HIDDEN, HIDDEN]);
   assert.strictEqual(kindOfList({ key: "x/likes/liked_comments", section: "activity" }), "commentLikes");
@@ -414,12 +415,15 @@ test("the demo fills every section and every chapter, for every year", async () 
   assert.deepStrictEqual(a.problems, []);
   for (const section of ["content", "followers", "activity", "searches", "ads", "account", "other"]) assert.ok(a.datasets.some((x) => x.section === section && x.count), section);
   assert.ok(a.threads.length > 10 && a.threads.some((t) => t.gone));
-  const w = await gather(a), social = { followers: 403, following: 410, notBack: 140, lost: 17, since: "Oct 26" }, all = ["footprint", "circle", "clock", "holes", "ads", "reality", "archetype", "end"];
+  const w = await gather(a), social = { followers: 403, following: 410, notBack: 140, lost: 17, since: "Oct 26" }, all = ["footprint", "circle", "people", "texting", "crush", "clock", "holes", "ads", "reality", "archetype", "end"];
   assert.strictEqual(w.years.length, 7);
   const names = [...new Set([...a.threads.flatMap((t) => [t.title, ...t.people]), ...a.likedAccounts.map(([u]) => u), ...w.of.get("all").searches.map(([t]) => t)])].filter((x) => x !== a.me);
   for (const y of ["all", ...w.years]) {
     const o = { data: w, social, now, before: w.of.get(y - 1) }, open = slides(w.of.get(y), o), hidden = JSON.stringify(slides(w.of.get(y), { ...o, hide: true }));
-    assert.deepStrictEqual(open.map((x) => x.id), all.map((id) => (id === "ads" && y !== "all" ? "emoji" : id)), String(y));   // a year gets something of its own
+    // The first year has too little for some of the people slides.
+    const optional = (ids) => ids.filter((id) => !["people", "texting", "crush"].includes(id));
+    assert.deepStrictEqual(optional(open.map((x) => x.id)), optional(all).map((id) => (id === "ads" && y !== "all" ? "emoji" : id)), String(y));   // a year gets something of its own
+    if (y === "all" || y === w.years[0]) assert.deepStrictEqual(open.map((x) => x.id).filter((id) => ["people", "texting", "crush"].includes(id)), ["people", "texting", "crush"]);
     for (const x of open) assert.ok(!/undefined|NaN|null|Infinity/.test(JSON.stringify([x.title, x.big, x.text, x.stats, x.list, x.note, x.bento].filter(Boolean))), `${y} ${x.id}`);
     for (const x of names) assert.ok(!hidden.includes(x), `${x} shows up in ${y} with names hidden`);
   }
@@ -532,4 +536,35 @@ test("saving usernames: other sites, big requests and made-up addresses", async 
   // Old counts are cleared even when the answer is no.
   try { Math.random = () => 0; log.length = 0; assert.strictEqual(await status({ "sec-fetch-site": "same-origin" }), 429); } finally { Math.random = random; }
   assert.ok(log.some(([t]) => /delete from igfs_visit_rate/.test(t)));
+});
+
+test("people awards: who gets what, and nothing from too little", async () => {
+  const M = "your_instagram_activity/messages/inbox/", H = 3600e3, D = 86400e3, base = new Date(2025, 0, 1, 12).getTime();
+  const chat = (name, messages) => file(`${M}${name.toLowerCase()}_1/message_1.json`, JSON.stringify({ participants: [{ name }, { name: "Me" }], title: name, messages }));
+  const msg = (from, t, more = {}) => ({ sender_name: from, timestamp_ms: t, content: "hi", ...more });
+  const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat();
+  const a = await scan(
+    file("personal_information/personal_information.json", JSON.stringify({ profile_user: [{ string_map_data: { Username: { value: "me.self" }, Name: { value: "Me" } } }] })),
+    // Even, every day: the best friend. Bo sends reels and calls.
+    chat("Ann", many(60, (i) => [msg("Me", base + i * D), msg("Ann", base + i * D + 60e3)])),
+    chat("Bo", [...many(12, (i) => msg("Bo", base + i * D, { share: { link: "https://www.instagram.com/reel/x/" } })), msg("Me", base + 20 * D, { call_duration: 4000, content: "" })]),
+    // You start every one and answer at once; they take hours.
+    chat("Cy", many(60, (i) => [msg("Me", base + i * D), msg("Me", base + i * D + 400e3), msg("Cy", base + i * D + 2 * H), msg("Me", base + i * D + 2 * H + 60e3)])),
+    chat("Dee", [...many(25, (i) => msg("Dee", base + i * D)), ...many(25, (i) => msg("Me", base + (200 + i) * D))]),
+    chat("Eve", many(3, (i) => [msg("Me", base + i * D), msg("Eve", base + i * D + H)])));
+  const w = await gather(a), y = w.of.get(2025), mutual = new Set(["pal", "blocked.one"]);
+  const got = awards({ ...y, looked: [["celebrity", 40], ["blocked.one", 9], ["pal", 4]] }, { mutual, blocked: ["blocked.one"] });
+  assert.strictEqual(got.best.name, "Ann");
+  assert.deepStrictEqual(got.list.map((x) => [x.id, x.name]), [["reels", "Bo"], ["comeback", "Dee"]]);
+  assert.strictEqual(got.crush.name, "Cy");
+  assert.match(got.crush.why, /You started 100% .* sent 75% .* replied faster/);
+  assert.strictEqual(got.peek.name, "pal");                                   // not a stranger, not someone you blocked
+  assert.ok(got.style.quick > .5 && got.style.doubles === 60);
+  const without = awards(y, { skip: new Set([got.crush.key, got.best.key]) });
+  assert.ok(without.best?.name !== "Ann" && without.crush?.name !== "Cy");
+  const little = awards({ ...y, closest: y.closest.filter((p) => p.name === "Eve") });
+  assert.deepStrictEqual([little.best, little.list, little.crush, little.peek, little.style], [null, [], null, null, null]);
+  // Covered until asked for, and covered again when names are hidden.
+  const slide = (o) => slides(y, o).find((s) => s.id === "crush");
+  assert.ok(slide({}).secret && slide({}).big === HIDDEN && slide({ reveal: true }).big === "Cy" && slide({ reveal: true, hide: true }).big === HIDDEN);
 });

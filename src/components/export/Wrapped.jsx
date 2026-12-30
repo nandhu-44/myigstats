@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { analyze, compare } from "../../lib/export-lib.js";
 import { fmt, fmtDate, plural } from "../../lib/format.js";
 import { savedDate } from "../../lib/saved.js";
+import { awards } from "../../lib/awards.js";
 import { archetype, givenText, slides, supportText } from "../../lib/wrapped.js";
 import { Btn, Panel } from "../ui.jsx";
 import { to } from "./route.js";
@@ -17,7 +18,8 @@ const done = new WeakMap();
 function socialOf(saved, viewId) {
   const i = saved.findIndex((x) => x.id === viewId), snap = saved[i < 0 ? saved.length - 1 : i], prev = saved[(i < 0 ? saved.length - 1 : i) - 1];
   if (!snap) return null;
-  return { followers: snap.hasFollowers ? snap.followers.length : null, following: snap.hasFollowing ? snap.following.length : null, notBack: snap.hasFollowers && snap.hasFollowing ? analyze(snap).notFollowingBack.length : null,
+  const follows = new Set((snap.followers || []).map(([u]) => u));
+  return { mutual: new Set((snap.following || []).map(([u]) => u).filter((u) => follows.has(u))), followers: snap.hasFollowers ? snap.followers.length : null, following: snap.hasFollowing ? snap.following.length : null, notBack: snap.hasFollowers && snap.hasFollowing ? analyze(snap).notFollowingBack.length : null,
     lost: prev?.hasFollowers && snap.hasFollowers ? compare(prev, snap).lost.length : null, since: prev ? fmtDate(savedDate(prev) / 1000) : "" };
 }
 
@@ -33,7 +35,12 @@ export function Wrapped({ archive, route, saved, viewId }) {
   const years = data?.years || [];
   const key = route.key === "all" || years.includes(Number(route.key)) ? (route.key === "all" ? "all" : Number(route.key)) : years[0] ?? "all";
   const s = data?.of.get(key), social = useMemo(() => (archive.connections ? socialOf(saved, viewId) : null), [archive, saved, viewId]);
-  const story = useMemo(() => (s ? slides(s, { data, before: data.of.get(key - 1), social, hide }) : []), [s, social, hide]);
+  // Who's been left out of the awards, and whether the crush guess is uncovered and may be shared. None of it is saved.
+  const [skip, setSkip] = useState(() => new Set()), [shown, setShown] = useState(null), [include, setInclude] = useState(false);
+  const reveal = shown === key, setReveal = (on) => setShown(on ? key : null);
+  const story = useMemo(() => (s ? slides(s, { data, before: data.of.get(key - 1), social, hide, skip, reveal }) : []), [s, social, hide, skip, reveal]);
+  const shareable = useMemo(() => story.filter((x) => !x.secret || (reveal && include)), [story, reveal, include]);
+  const won = useMemo(() => (s ? awards(s, { before: data.of.get(key - 1), mutual: social?.mutual, blocked: data.blocked, skip }) : null), [s, social, skip]);
   // The big button on the overview opens this and starts it.
   useEffect(() => { if (data && route.key === "play") { history.replaceState(null, "", to("wrapped")); setPlaying(true); } }, [data, route.key]);
   if (!data) return <p className="empty" role="status">Putting your years together… {Math.round(progress * 100)}%</p>;
@@ -54,14 +61,41 @@ export function Wrapped({ archive, route, saved, viewId }) {
           <p className="muted small">Made in your browser. Nothing is posted or sent unless you share a picture yourself.</p>
         </div>
       </section>
+      <Awards won={won} hide={hide} reveal={reveal} onReveal={setReveal} include={include} onInclude={setInclude} left={skip.size} onSkip={(id) => setSkip(id ? new Set([...skip, id]) : new Set())} />
       <div className="cols">
         <Ranking title="Your biggest supporters" rows={s.supporters} name={(p) => p.name} href={(p) => p.key && to("messages", p.key)} value={(p) => p.support} detail={supportText} note="Counts messages people sent you and reactions to yours. Instagram's export doesn't include who liked or commented on your posts." empty="No messages to you in this period." />
         <Ranking title="Who you support most" rows={s.supported} name={(g) => `@${g.name}`} href={(g) => to("who", g.name)} value={(g) => g.total} detail={givenText} note="Counts your likes, comments, story replies and saves." empty="No likes or comments in this period." />
         <Ranking title="Closest chats" rows={s.closest} name={(p) => p.name} href={(p) => to("messages", p.key)} value={(p) => p.both} detail={(p) => `You ${fmt(p.sent)}, them ${fmt(p.received)}, on ${plural(p.days, "day")}`} empty="No two-way chats in this period." />
         <Ranking title="Group chats" rows={s.groups} name={(g) => g.title} href={(g) => to("messages", g.key)} value={(g) => g.total} detail={(g) => `${fmt(g.mine)} from you`} empty="No group chats in this period." />
       </div>
-      {playing && <Player story={story} year={key} periods={periods} onYear={(k) => { location.hash = to("wrapped", k); }} hide={hide} onHide={setHide} onClose={() => setPlaying(false)} />}
+      {playing && <Player story={story} shareable={shareable} onReveal={() => setReveal(true)} revealed={reveal} year={key} periods={periods} onYear={(k) => { location.hash = to("wrapped", k); }} hide={hide} onHide={setHide} onClose={() => setPlaying(false)} />}
     </>
+  );
+}
+
+function Awards({ won, hide, reveal, onReveal, include, onInclude, left, onSkip }) {
+  const secret = won.crush || won.peek, show = (name) => (hide ? "Hidden" : name);
+  const row = (a, name, id, href) => (
+    <li key={a.title}><div><small>{a.title}</small>{href && !hide ? <a href={href}>{name}</a> : <b>{name}</b>}<small>{a.why}</small></div>
+      <button type="button" className="as-link small" onClick={() => onSkip(id)} aria-label={`Leave ${name} out of the awards`}>Leave out</button></li>
+  );
+  const list = [won.best, ...won.list].filter(Boolean);
+  if (!list.length && !secret && !left) return null;
+  return (
+    <Panel title="Your people">
+      <ul className="awards">{list.map((a) => row(a, show(a.name), a.key, to("messages", a.key)))}</ul>
+      {!list.length && <p className="muted small">Not enough one-to-one chat in this period for an award.</p>}
+      {secret && <div className="awards-secret">
+        {reveal ? <ul className="awards">
+          {won.crush && row(won.crush, show(won.crush.name), won.crush.key, to("messages", won.crush.key))}
+          {won.peek && row({ title: "You keep checking", why: won.peek.why }, show(`@${won.peek.name}`), won.peek.name, to("who", won.peek.name))}
+        </ul> : <p className="muted small">There's also a guess at a crush. It's covered, in case someone's looking.</p>}
+        <p><button type="button" className="as-link" onClick={() => onReveal(!reveal)}>{reveal ? "Cover it again" : "Show who"}</button></p>
+        {reveal && <label className="check"><input type="checkbox" checked={include} onChange={(e) => onInclude(e.target.checked)} />Let pictures and video include it</label>}
+      </div>}
+      {left > 0 && <p className="small"><button type="button" className="as-link" onClick={() => onSkip(null)}>Bring back the people left out ({left})</button></p>}
+      <p className="muted small own">These are worked out from message counts and times, so take them as a bit of fun. Leaving someone out lasts until you close the page.</p>
+    </Panel>
   );
 }
 

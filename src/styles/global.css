@@ -585,3 +585,10 @@ mark { background: #ffe08a; color: #171717; border-radius: 2px; }
 
 /* Digits of equal width, so numbers line up and don't wobble while they count up. */
 .num, .stat .value, .ws-big, .ws-stats dd, .ws-bento dd, td, .bar-row .amount, .rank li > span:last-child { font-family: var(--figures); font-variant-numeric: tabular-nums; }
+
+/* Who's who, on the Wrapped page. */
+.awards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 28px; margin: 0; padding: 0; list-style: none; }
+.awards li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.awards li > div { display: grid; min-width: 0; overflow-wrap: anywhere; } .awards small { color: var(--muted); font-size: .82rem; } .awards a { color: var(--fg); font-weight: 600; }
+.awards-secret { margin-top: 14px; } .awards button, .awards-secret p button, button.as-link.small, .awards-secret ~ p button { flex: none; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
+.wrap-foot button:disabled { opacity: .35; cursor: default; }

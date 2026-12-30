@@ -1,6 +1,7 @@
 // Wrapped: what each year (and all of them together) added up to. gather() reads the export once and sorts everything
 // into years; slides() turns one of them into the story that's played and shared.
 import { accountOf, dayOf, headline, isPlaceholder, loadDataset, loadThread, monthOf } from "./archive.js";
+import { awards } from "./awards.js";
 import { HIDDEN } from "./slide.js";
 import { compact, fmt, fmtDayNumber, fmtMonth, plural } from "./format.js";
 
@@ -8,7 +9,7 @@ export { HIDDEN, pieces, trim } from "./slide.js";
 
 const LAUNCH = 2010;
 const bump = (map, k, n = 1) => map.set(k, (map.get(k) || 0) + n);
-const top = (map, n = 10) => [...map].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, n);
+const top = (map, n = 10) => [...map].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])) || (String(a[0]) < String(b[0]) ? -1 : 1)) /* some emoji compare as equal */.slice(0, n);
 
 /** What a list in the export counts as, or null if it isn't something you did. */
 export function kindOfList(ds) {
@@ -33,7 +34,7 @@ const PASSIVE = new Set(["followers"]);
 
 const blank = (year) => ({
   year, counts: { sent: 0, received: 0 }, days: new Map(), months: new Map(), hours: new Uint32Array(168), given: new Map(), people: new Map(), groups: new Map(),
-  emoji: new Map(), tags: new Map(), searches: new Map(), reels: 0, posts: 0,
+  emoji: new Map(), tags: new Map(), searches: new Map(), looked: new Map(), reels: 0, posts: 0,
 });
 
 // Lines Instagram writes itself, which nobody typed.
@@ -68,13 +69,16 @@ export async function gatherPart(archive, jobs, { onProgress = () => {}, stopped
   const direct = new Map();
   for (const t of archive.threads) if (t.people.length <= 2) for (const p of t.people) if (p !== me) direct.set(p, direct.has(p) ? null : t);
 
-  const interests = new Set();
+  const interests = new Set(), blocked = new Set();
   let signup = null;
   async function list(ds) {
     if (INTERESTS.test(ds.key)) { for (const r of await loadDataset(archive, ds)) for (const x of [r.title, ...r.fields.map((f) => f.value)]) if (x && x.length > 2 && x.length < 60 && !/^https?:/.test(x)) interests.add(x.trim()); return; }
     if (/(signup|registration)[^/]*$/.test(ds.key)) { for (const r of await loadDataset(archive, ds)) if (r.when && (!signup || r.when < signup)) signup = r.when; return; }
+    const stem = ds.key.slice(ds.key.lastIndexOf("/") + 1);
+    if (/^(blocked|restricted)_/.test(stem)) { for (const r of await loadDataset(archive, ds)) { const u = accountOf(r); if (u) blocked.add(u); } return; }
     const kind = kindOfList(ds);
     if (!kind) return;
+    const profiles = kind === "searches" && /profile|user/.test(stem);
     for (const r of await loadDataset(archive, ds)) {
       if (!r.when) continue;
       const who = SUPPORT.has(kind) ? accountOf(r) : null;
@@ -91,17 +95,22 @@ export async function gatherPart(archive, jobs, { onProgress = () => {}, stopped
         if (who && who !== own) { let g = b.given.get(who); if (!g) b.given.set(who, g = { total: 0 }); g.total++; g[kind] = (g[kind] || 0) + 1; }
         if (tags) for (const t of tags) bump(b.tags, t);
         if (term && !/^https?:|^no details$/i.test(term)) bump(b.searches, term);
+        if (profiles) { const u = accountOf(r); if (u && u !== own) bump(b.looked, u); }
       }
     }
   }
 
   async function chat(t) {
     const group = t.people.length > 2;
+    let last = null;
     for (const m of await loadThread(archive, t)) {
       if (!m.when) continue;
       const mine = me !== null && m.from === me;
+      // Six quiet hours end a conversation, so the next message starts one. Otherwise, a change of sender is a reply.
+      const gap = last ? m.when - last.when : Infinity, starts = gap > 6 * 3600, reply = !starts && last.mine !== mine, again = !starts && mine && last.mine && gap > 300, late = new Date(m.when * 1000).getHours() < 5;
+      last = { when: m.when, mine };
       for (const b of buckets(m.when)) {
-        const person = (chat, name) => { const id = chat?.key ?? `name:${name}`; let p = b.people.get(id); if (!p) b.people.set(id, p = { name: chat?.title ?? name, gone: Boolean(chat?.gone), key: chat?.key ?? null, sent: 0, received: 0, reactions: 0, shares: 0, calls: 0, days: new Map() }); return p; };
+        const person = (chat, name) => { const id = chat?.key ?? `name:${name}`; let p = b.people.get(id); if (!p) b.people.set(id, p = { name: chat?.title ?? name, gone: Boolean(chat?.gone), key: chat?.key ?? null, sent: 0, received: 0, reactions: 0, shares: 0, calls: 0, longest: 0, reels: 0, late: 0, iStart: 0, theyStart: 0, myReplies: 0, myQuick: 0, theirReplies: 0, theirQuick: 0, double: 0, days: new Map() }); return p; };
         if (mine) { b.counts.sent++; act(b, m.when); } else b.counts.received++;
         if (group) { let g = b.groups.get(t.key); if (!g) b.groups.set(t.key, g = { key: t.key, title: t.title, total: 0, mine: 0, people: t.people.length }); g.total++; if (mine) g.mine++; }
         else if (me !== null) {
@@ -109,7 +118,12 @@ export async function gatherPart(archive, jobs, { onProgress = () => {}, stopped
             const p = person(t);
             bump(p.days, dayOf(m.when)); p[mine ? "sent" : "received"]++;
             if (!mine && m.share) p.shares++;
-            if (m.call) p.calls += m.call;
+            if (m.call) { p.calls += m.call; p.longest = Math.max(p.longest, m.call); }
+            if (!mine && /\/reels?\//.test(m.share?.href || "")) p.reels++;
+            if (late) p.late++;
+            if (starts) p[mine ? "iStart" : "theyStart"]++;
+            if (reply) { p[mine ? "myReplies" : "theirReplies"]++; if (gap <= 300) p[mine ? "myQuick" : "theirQuick"]++; }
+            if (again) p.double++;
           }
         }
         for (const r of m.reactions) {
@@ -127,14 +141,14 @@ export async function gatherPart(archive, jobs, { onProgress = () => {}, stopped
     try { await (ds ? list(ds) : chat(t)); } catch { /* unreadable files are listed under All files */ }
     if (i % 8 === 7) await new Promise((r) => setTimeout(r));
   }
-  return { of, interests, signup };
+  return { of, interests, signup, blocked };
 }
 
 const addMaps = (into, from, add = (x, y) => (x || 0) + y) => { for (const [k, v] of from) into.set(k, into.has(k) ? add(into.get(k), v) : v); return into; };
 const addNumbers = (x, y) => { for (const k in y) if (typeof y[k] === "number") x[k] = (x[k] || 0) + y[k]; return x; };
 function addYear(a, b) {
   addNumbers(a.counts, b.counts); a.reels += b.reels; a.posts += b.posts; b.hours.forEach((n, i) => { a.hours[i] += n; });
-  for (const k of ["days", "months", "emoji", "tags", "searches"]) addMaps(a[k], b[k]);
+  for (const k of ["days", "months", "emoji", "tags", "searches", "looked"]) addMaps(a[k], b[k]);
   addMaps(a.given, b.given, addNumbers);
   addMaps(a.people, b.people, (x, y) => { addMaps(x.days, y.days); return addNumbers(x, y); });
   addMaps(a.groups, b.groups);
@@ -148,7 +162,11 @@ export function finishGather(parts) {
   // A year with only a stray record or two has no story to tell.
   const years = [...of.keys()].filter((y) => y !== "all" && [...of.get(y).days.values()].reduce((a, b) => a + b, 0) + of.get(y).counts.received >= 20).sort((a, b) => b - a);
   const all = summarize(of.get("all")), first = Math.min(...of.get("all").days.keys());
-  return { years, interests: [...interests], signup, since: signup ?? (Number.isFinite(first) ? first * 86400 : null), of: new Map([["all", all], ...years.map((y) => [y, summarize(of.get(y))])]) };
+  // In how many different years you really talked to each person, for "Ride or die".
+  const summed = new Map(years.map((y) => [y, summarize(of.get(y))])), seen = new Map();
+  for (const y of summed.values()) for (const p of y.closest) if (p.key && p.both >= 20) bump(seen, p.key);
+  for (const p of all.closest) p.years = seen.get(p.key) || 0;
+  return { years, blocked: [...new Set(parts.flatMap((p) => [...p.blocked]))], interests: [...interests], signup, since: signup ?? (Number.isFinite(first) ? first * 86400 : null), of: new Map([["all", all], ...summed]) };
 }
 
 function longestRun(days) {
@@ -157,16 +175,24 @@ function longestRun(days) {
   return best;
 }
 
+/** The longest silence of three months or more with someone, and how many messages came after it. */
+function comeback(days) {
+  const list = [...days.keys()].sort((a, b) => a - b);
+  let silence = 0, at = 0;
+  for (let i = 1; i < list.length; i++) if (list[i] - list[i - 1] >= 90 && list[i] - list[i - 1] > silence) { silence = list[i] - list[i - 1]; at = i; }
+  return { silence, back: silence ? list.slice(at).reduce((t, d) => t + days.get(d), 0) : 0 };
+}
+
 function summarize(b) {
   const c = b.counts, n = (k) => c[k] || 0;
-  const people = [...b.people.values()].map((p) => ({ ...p, days: p.days.size, peak: top(p.days, 1)[0] || null, streak: longestRun(p.days.keys()).days, support: p.received + p.reactions, both: p.sent + p.received }));
+  const people = [...b.people.values()].map((p) => ({ ...p, ...comeback(p.days), days: p.days.size, peak: top(p.days, 1)[0] || null, streak: longestRun(p.days.keys()).days, support: p.received + p.reactions, both: p.sent + p.received }));
   const made = n("madePosts") + n("madeReels") + n("madeStories"), given = n("likes") + n("commentLikes") + n("comments") + n("stories");
   const total = [...b.days.values()].reduce((x, y) => x + y, 0), clock = Array.from({ length: 24 }, (_, h) => [0, 1, 2, 3, 4, 5, 6].reduce((s, d) => s + b.hours[d * 24 + h], 0));
   const between = (a, z) => (total ? clock.slice(a, z).reduce((x, y) => x + y, 0) / total : 0), week = [0, 1, 2, 3, 4, 5, 6].map((d) => b.hours.slice(d * 24, d * 24 + 24).reduce((x, y) => x + y, 0));
   const [busiest] = top(b.days, 1), hour = clock.indexOf(Math.max(...clock)), groups = [...b.groups.values()].filter((g) => g.mine).sort((x, y) => y.total - x.total);
   return {
     year: b.year, counts: c, total, made, given, days: b.days, months: b.months, hours: b.hours, hour, weekday: week.indexOf(Math.max(...week)), night: between(0, 5), morning: between(5, 9), binge: top(b.months, 1)[0] || null, active: b.days.size,
-    busiest: busiest || null, streak: longestRun(b.days.keys()), reels: b.reels, posts: b.posts, searches: top(b.searches, 8), groupShare: n("sent") ? groups.reduce((x, g) => x + g.mine, 0) / n("sent") : 0,
+    busiest: busiest || null, streak: longestRun(b.days.keys()), reels: b.reels, posts: b.posts, searches: top(b.searches, 8), looked: top(b.looked, 200), groupShare: n("sent") ? groups.reduce((x, g) => x + g.mine, 0) / n("sent") : 0,
     supporters: people.filter((p) => p.support > 0).sort((x, y) => y.support - x.support), closest: people.filter((p) => p.sent && p.received).sort((x, y) => y.both - x.both),
     supported: [...b.given].map(([name, g]) => ({ name, ...g })).sort((x, y) => y.total - x.total),
     groups, emoji: top(b.emoji), tags: top(b.tags, 12),
@@ -233,8 +259,9 @@ function age(since, now) {
  * The story, in eight chapters: [{id, tone, title, big, text, badge, stats: [[label, value]], heat, cells, tags: {label, list},
  * list: [[name, value, share?]], bento: [[label, value]], note}]. Chapters without anything to say are left out.
  *   before: the year before, to compare with    data: what gather() returned    social: follower numbers (see Wrapped.jsx)
+ *   skip: people left out of the awards    reveal: show the names on the crush slide, which is marked `secret`
  */
-export function slides(s, { before, data = {}, social = null, hide = false, now = Date.now() } = {}) {
+export function slides(s, { before, data = {}, social = null, hide = false, skip, reveal = false, now = Date.now() } = {}) {
   const all = s.year === "all", n = (k) => s.counts[k] || 0, nm = (x) => (hide ? hideName(x) : x);
   const out = [], day = (d) => (all ? fmtDayNumber(d) : fmtDayNumber(d).replace(/, \d{4}$/, "")), month = (m) => (all ? fmtMonth(m) : new Date(2000, m % 12, 1).toLocaleDateString("en-US", { month: "long" }));
   // Someone who can still be named leads. A deleted account ahead of them is mentioned, not hidden.
@@ -264,6 +291,18 @@ export function slides(s, { before, data = {}, social = null, hide = false, now 
     out.push({ id: "circle", tone: "rose", title: "Your inner circle", big: nm(p ? p.name : g.title), text: p ? `${plural(p.both, "message")} back and forth, on ${plural(p.days, "day")}.` : `${plural(g.total, "message")} in your busiest group.`,
       list: [p && ["You sent", fmt(p.sent), p.sent / Math.max(p.sent, p.received)], p && ["They sent", fmt(p.received), p.received / Math.max(p.sent, p.received)],
         p?.peak && ["Peak day", `${day(p.peak[0])}, ${plural(p.peak[1], "message")}`], p?.streak > 1 && ["Longest streak", plural(p.streak, "day")], fan && fan !== p && ["Biggest supporter", nm(fan.name)], p && g && ["Loudest group", nm(g.title)]].filter(Boolean), note: skipped });
+  }
+
+  // Who's who, how you text, and a guess that's kept covered until asked for.
+  const a = awards(s, { before, mutual: social?.mutual, blocked: data.blocked, skip });
+  const lead1 = a.best || a.list[0];
+  if (lead1) out.push({ id: "people", tone: "cobalt", title: a.best ? "Your best friend" : lead1.title, big: nm(lead1.name), text: lead1.why, list: a.list.filter((x) => x !== lead1).slice(0, 5).map((x) => [x.title, nm(x.name)]), note: "Worked out from your one-to-one chats." });
+  if (a.style) out.push({ id: "texting", tone: "paper", title: "How you text", big: pct(a.style.quick), text: "of your replies went out within 5 minutes.",
+    list: [["Conversations you started", pct(a.style.started)], a.style.doubles > 0 && ["Double texts", fmt(a.style.doubles)], a.style.fastest && ["Fastest replies go to", nm(a.style.fastest.name)]].filter(Boolean) });
+  if (a.crush || a.peek) {
+    const who = (x) => (hide || !reveal ? hideName(x) : x), first = a.crush ? who(a.crush.name) : who(`@${a.peek.name}`);
+    out.push({ id: "crush", tone: "plum", secret: true, title: a.crush ? "Down bad (our guess)" : "You keep checking", big: first, text: a.crush ? a.crush.why : a.peek.why,
+      list: a.crush && a.peek ? [["You keep checking", who(`@${a.peek.name}`)]] : [], note: "A guess from your side only. It says nothing about how they feel." });
   }
 
   // 3. Clock

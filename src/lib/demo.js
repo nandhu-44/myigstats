@@ -45,8 +45,11 @@ export function demoExport(now = Date.now()) {
 
   // Messages
   const chat = (folder, title, people, total, from) => {
+    let begun = from;
     const list = many(total, (i) => {
-      const mine = d.chance(.52), who = mine ? DEMO_NAME : d.of(people), t = at(from), m = { sender_name: who, timestamp_ms: t * 1000 + d.int(1000) };
+      // Messages come in conversations of a few, minutes apart.
+      if (i % 6 === 0) begun = at(from);
+      const mine = d.chance(.52), who = mine ? DEMO_NAME : d.of(people), t = Math.min(end, begun + (i % 6) * (30 + d.int(280))), m = { sender_name: who, timestamp_ms: t * 1000 + d.int(1000) };
       if (i % 61 === 7) { m.photos = [{ uri: picture(`${ROOT}messages/inbox/${folder}/photos/${i}.png`), creation_timestamp: t }]; return m; }
       if (i % 97 === 11) { m.content = "Audio call"; m.call_duration = 60 + d.int(2400); return m; }
       m.content = d.chance(.25) ? d.of(REPLIES) : d.of(LINES);
@@ -58,6 +61,12 @@ export function demoExport(now = Date.now()) {
   };
   FRIENDS.forEach(([name, n], i) => chat(`${name.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}_${1000 + i}`, name, [name], n, signup + (i % 5) * 200 * DAY));
   GROUPS.forEach(([title, people, n], i) => chat(`group_${2000 + i}`, title, people, n, signup + (i + 1) * 400 * DAY));
+  // One chat where the effort is mostly yours, late at night, for the crush guess to find.
+  const evenings = many(46, () => at(end - 300 * DAY)).sort((a, b) => b - a);
+  files[`${ROOT}messages/inbox/juno_3002/message_1.json`] = { participants: [{ name: "Juno Vale" }, { name: DEMO_NAME }], title: "Juno Vale", thread_path: "inbox/juno_3002", messages: evenings.flatMap((day) => {
+    const start = new Date(day * 1000).setHours(1, d.int(50), 0, 0) / 1000;
+    return [[0, DEMO_NAME], [400, DEMO_NAME], [5000, "Juno Vale"], [5090, DEMO_NAME], [12000, "Juno Vale"]].map(([after, from]) => ({ sender_name: from, timestamp_ms: (start + after) * 1000, content: d.of(LINES) })).reverse();
+  }) };
   chat("instagramuser_3001", "Instagram User", ["Instagram User"], 64, signup);
 
   // Followers. The older list is what the unfollower comparison is made against.

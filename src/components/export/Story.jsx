@@ -51,7 +51,7 @@ const soundOn = () => { try { return localStorage.getItem(SOUND) !== "off"; } ca
 const pictureName = (year, slide, format) => `my-ig-stats-${slug(`${year}-${slide.id}-${format}`)}.png`;
 
 /** `periods` are [[key, name], ...], for the year picker. `hide` leaves out everyone's names. */
-export function Player({ story, year, periods, onYear, hide, onHide, onClose }) {
+export function Player({ story, shareable = story, revealed, onReveal, year, periods, onYear, hide, onHide, onClose }) {
   const [at, setAt] = useState(0), [way, setWay] = useState("next"), [paused, setPaused] = useState(false), [holding, setHolding] = useState(false), [sound, setSound] = useState(soundOn), [sharing, setSharing] = useState(false), [picking, setPicking] = useState(false), [asking, setAsking] = useState(() => lessMotion() && !motionChoice()), [said, setSaid] = useState("");
   const end = at >= story.length, slide = story[Math.min(at, story.length - 1)], last = end, box = useRef(null), fill = useRef(null), music = useRef(null), stopped = paused || holding || sharing || picking;
   const go = useCallback((d) => { setWay(d > 0 ? "next" : "prev"); setAt((i) => Math.max(0, Math.min(story.length, i + d))); }, [story.length]); // the share screen comes after the last slide
@@ -137,7 +137,7 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
   };
 
   const tell = (text) => { setSaid(text); setTimeout(() => setSaid((s) => (s === text ? "" : s)), 2600); };
-  const draw = () => drawSlide(slide, "story");
+  const draw = () => drawSlide(slide, "story"), kept = !end && !shareable.includes(slide); // the crush guess stays out of pictures unless asked for
   async function download() { try { const name = pictureName(year, slide, "story"); save(await draw(), name); tell("Saved"); } catch { tell("That didn't work. Try Share instead."); } }
   // Browsers want the picture promised at the moment of the click, not after it's drawn.
   async function copy() { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": draw() })]); tell("Image copied"); } catch { tell("This browser can't copy pictures. Use Download."); } }
@@ -148,7 +148,7 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
         onEscapeKeyDown={(e) => { if (sharing || picking) { e.preventDefault(); setSharing(false); setPicking(false); } }}>
         <Dialog.Title className="sr">Wrapped, {end ? "share" : `slide ${at + 1} of ${story.length}`}</Dialog.Title>
         <div className={`wrap-stage${holding ? " holding" : ""}`} ref={box} tabIndex={-1}>
-          {end ? <ShareScreen key={String(year)} story={story} year={year} hide={hide} onHide={onHide} onAgain={() => { setWay("prev"); setPaused(false); setAt(0); }} /> : <>
+          {end ? <ShareScreen key={String(year)} story={shareable} year={year} hide={hide} onHide={onHide} onAgain={() => { setWay("prev"); setPaused(false); setAt(0); }} /> : <>
           {/* The old slide keeps its key, so it stays as it is instead of being built again. */}
           <div className="wrap-slide" aria-live="polite">
             {old && old.shown !== shown && <div key={old.shown} ref={leaving} className="wrap-in wrap-old" aria-hidden="true"><Slide slide={old.slide} /></div>}
@@ -169,11 +169,14 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
           </div>
           {!end && <div className="wrap-foot">
             <button type="button" onClick={() => onHide(!hide)} className={hide ? "on" : ""}>{hide ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}{hide ? "Show names" : "Hide names"}</button>
-            <button type="button" onClick={copy}><Copy aria-hidden="true" />Copy image</button>
-            <button type="button" onClick={download}><Download aria-hidden="true" />Download</button>
-            <button type="button" onClick={() => setSharing(true)}><Share2 aria-hidden="true" />Share</button>
+            <button type="button" onClick={copy} disabled={kept}><Copy aria-hidden="true" />Copy image</button>
+            <button type="button" onClick={download} disabled={kept}><Download aria-hidden="true" />Download</button>
+            <button type="button" onClick={() => setSharing(true)} disabled={kept}><Share2 aria-hidden="true" />Share</button>
           </div>}
-          {asking && !end && !sharing && !picking && <div className="wrap-ask" role="group" aria-label="Animations">
+          {!end && slide.secret && !revealed && !hide && !sharing && !picking && <div className="wrap-ask secret" role="group" aria-label="Covered names">
+            <span>Covered, in case someone's looking.</span><button type="button" onClick={() => { setPaused(true); onReveal(); box.current.focus(); }}>Show who</button>
+          </div>}
+          {asking && !(slide.secret && !revealed) && !end && !sharing && !picking && <div className="wrap-ask" role="group" aria-label="Animations">
             <span>Animations are off on this device.</span><button type="button" onClick={() => { chooseMotion(true); setAsking(false); box.current.focus(); }}>Turn on</button><button type="button" aria-label="Keep them off" onClick={() => { chooseMotion(false); setAsking(false); box.current.focus(); }}><X size={16} aria-hidden="true" /></button>
           </div>}
           <p className="wrap-said" role="status">{said && <span><Check size={15} aria-hidden="true" />{said}</span>}</p>
@@ -181,7 +184,7 @@ export function Player({ story, year, periods, onYear, hide, onHide, onClose }) 
             <div className="wrap-shade" onClick={() => setPicking(false)} />
             <div className="wrap-years" role="group" aria-label="Year">{periods.map(([k, name]) => <button key={k} type="button" autoFocus={k === year} aria-pressed={k === year} onClick={() => { setPicking(false); if (k !== year) { setAt(0); setWay("next"); onYear(String(k)); } box.current.focus(); }}>{name}</button>)}</div>
           </>}
-          {sharing && <ShareSheet story={story} at={at} year={year} hide={hide} onHide={onHide} onClose={() => { setSharing(false); box.current.focus(); }} />}
+          {sharing && <ShareSheet story={shareable} at={shareable.indexOf(slide)} year={year} hide={hide} onHide={onHide} onClose={() => { setSharing(false); box.current.focus(); }} />}
         </div>
         <button type="button" className="wrap-go prev" aria-label="Previous" disabled={!at || sharing || picking} onClick={() => go(-1)}><ChevronLeft size={24} /></button>
         <button type="button" className="wrap-go next" aria-label="Next" disabled={end || sharing || picking} onClick={() => go(1)}><ChevronRight size={24} /></button>
