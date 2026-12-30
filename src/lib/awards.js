@@ -55,7 +55,7 @@ export function awards(s, { before = null, mutual = null, blocked = [], skip = n
   const style = replies >= 50 && starts >= 10 ? { quick: sum("myQuick") / replies, started: sum("iStart") / starts, doubles: sum("double"), fastest: fastest && { key: fastest.key, name: fastest.name } } : null;
 
   return {
-    best: friend, list, crush: crush && { id: "crush", title: "Down bad", key: crush.key, name: crush.name, why: lean.get(crush.key).why, began: lean.get(crush.key).began, sent: lean.get(crush.key).sent },
+    best: friend, list, crush: crush && { id: "crush", title: "Secret crush", key: crush.key, name: crush.name, why: lean.get(crush.key).why, began: lean.get(crush.key).began, sent: lean.get(crush.key).sent },
     peek: seen ? { name: seen.name, why: `Searched ${n(seen.times)} times.` } : null, style,
   };
 }

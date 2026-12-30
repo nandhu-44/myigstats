@@ -274,7 +274,7 @@ function ShareSheet({ story, bundle, secret, at, year, hide, onHide, onClose }) 
   );
 }
 
-/** A slide in miniature: its own picture, which is needed for sharing anyway. */
+/** A slide in miniature: its own picture, which is needed for sharing anyway. Until that's drawn, the slide itself. */
 function Thumb({ slide }) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
@@ -282,7 +282,7 @@ function Thumb({ slide }) {
     drawSlide(slide, "story", { later: true }).then((b) => { if (live) setUrl(made = URL.createObjectURL(b)); }).catch(() => {});
     return () => { live = false; if (made) URL.revokeObjectURL(made); };
   }, [slide]);
-  return <span className="ws-thumb" style={{ background: TONES[slide.tone].bg }}>{url && <img src={url} alt="" decoding="async" />}</span>;
+  return <span className="ws-thumb" style={{ background: TONES[slide.tone].bg }}>{url ? <img src={url} alt="" decoding="async" /> : <Slide slide={slide} still />}</span>;
 }
 
 /** The last screen of the story: every slide in miniature, to pick one or all and send them off. */
